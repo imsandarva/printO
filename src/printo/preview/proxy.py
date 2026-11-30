@@ -53,6 +53,18 @@ class ProxyDesk:
         # The new picture has to come back with the angle. Without it the sheet stays as it was.
         return rotation_result(_json(self, "POST", f"jobs/{job_id}/rotate", payload))
 
+    def stop_job(self, job_id: str) -> dict:
+        return _json(self, "POST", f"jobs/{job_id}/stop", {})["job"]
+
+    def continue_job(self, job_id: str) -> dict:
+        return _json(self, "POST", f"jobs/{job_id}/continue", {})["job"]
+
+    def reprint_last(self, job_id: str) -> dict:
+        return _json(self, "POST", f"jobs/{job_id}/reprint-last", {})["job"]
+
+    def discard_run(self, job_id: str) -> dict:
+        return _json(self, "POST", f"jobs/{job_id}/discard", {})["job"]
+
     def print_job(self, job_id: str, pages: str, copies: int, fit: int = 100, rotations: dict | None = None, landscape: bool = False) -> dict:
         payload: dict = {"pages": pages, "copies": copies, "fit": fit}
         if rotations:

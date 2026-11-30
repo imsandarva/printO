@@ -23,6 +23,10 @@ _PREVIEW = re.compile(r"^/admin/jobs/([0-9a-f]{32})/previews/([0-9]{1,4})$")
 _PAIR = re.compile(r"^/admin/jobs/([0-9a-f]{32})/pair$")
 _ROTATE = re.compile(r"^/admin/jobs/([0-9a-f]{32})/rotate$")
 _PRINT = re.compile(r"^/admin/jobs/([0-9a-f]{32})/print$")
+_STOP = re.compile(r"^/admin/jobs/([0-9a-f]{32})/stop$")
+_CONTINUE = re.compile(r"^/admin/jobs/([0-9a-f]{32})/continue$")
+_REPRINT = re.compile(r"^/admin/jobs/([0-9a-f]{32})/reprint-last$")
+_DISCARD = re.compile(r"^/admin/jobs/([0-9a-f]{32})/discard$")
 _RETRY = re.compile(r"^/admin/jobs/([0-9a-f]{32})/retry$")
 _TRASH = re.compile(r"^/admin/jobs/([0-9a-f]{32})/trash$")
 _RESTORE = re.compile(r"^/admin/jobs/([0-9a-f]{32})/restore$")
@@ -94,6 +98,18 @@ def route(handler: Handler, method: str, path: str) -> None:
         return
     if (found := _PRINT.fullmatch(path)) and method == "POST":
         send_print(handler, found.group(1))
+        return
+    if (found := _STOP.fullmatch(path)) and method == "POST":
+        send_json(handler, {"ok": True, "job": handler.server.desk.stop_job(found.group(1))})
+        return
+    if (found := _CONTINUE.fullmatch(path)) and method == "POST":
+        send_json(handler, {"ok": True, "job": handler.server.desk.continue_job(found.group(1))})
+        return
+    if (found := _REPRINT.fullmatch(path)) and method == "POST":
+        send_json(handler, {"ok": True, "job": handler.server.desk.reprint_last(found.group(1))})
+        return
+    if (found := _DISCARD.fullmatch(path)) and method == "POST":
+        send_json(handler, {"ok": True, "job": handler.server.desk.discard_run(found.group(1))})
         return
     if (found := _RETRY.fullmatch(path)) and method == "POST":
         send_json(handler, {"ok": True, "job": handler.server.desk.retry(found.group(1))})
@@ -281,7 +297,8 @@ def found_any(path: str) -> bool:
     return bool(
         path == _CITIZENSHIP or _ITEM.fullmatch(path) or _FILE.fullmatch(path) or _PREVIEWS.fullmatch(path)
         or _PREVIEW.fullmatch(path) or _PAIR.fullmatch(path)
-        or _ROTATE.fullmatch(path) or _PRINT.fullmatch(path) or _RETRY.fullmatch(path)
+        or _ROTATE.fullmatch(path) or _PRINT.fullmatch(path) or _STOP.fullmatch(path)
+        or _CONTINUE.fullmatch(path) or _REPRINT.fullmatch(path) or _DISCARD.fullmatch(path) or _RETRY.fullmatch(path)
         or _TRASH.fullmatch(path) or _RESTORE.fullmatch(path)
     )
 

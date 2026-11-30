@@ -589,9 +589,8 @@ function renderControls() {
   node.dataset.key = key;
   node.replaceChildren();
   if (job.can_print) node.append(settings(job, draft, wasOpen));
-  if (job.status === "printing") node.append(el("button", { class: "go stop-print", text: state.working === "stop" ? "Stopping…" : "Stop", disabled: Boolean(state.working), on: { click: stopCurrent } }));
+  if (canStop(job)) node.append(el("button", { class: "go stop-print", text: state.working === "stop" ? "Stopping…" : "Stop", disabled: Boolean(state.working), on: { click: stopCurrent } }));
   else if (job.status === "stopping") node.append(el("button", { class: "go stopping-print", text: "Finishing this page…", disabled: true }));
-  else if (job.status === "waiting") node.append(el("button", { class: "go", text: "Waiting for the printer…", disabled: true }));
   else if (job.can_continue) node.append(stoppedActions(job));
   else if (state.working === "print") node.append(el("button", { class: "go", text: "Getting ready…", disabled: true }));
   else if (job.can_print || job.can_retry) node.append(action(job));
@@ -757,9 +756,13 @@ async function printCurrent() {
   }
 }
 
+function canStop(job) {
+  return Boolean(job && (job.status === "printing" || job.status === "waiting"));
+}
+
 async function stopCurrent() {
   const job = current();
-  if (!job || state.working || job.status !== "printing") return;
+  if (!canStop(job) || state.working) return;
   state.working = "stop";
   state.note = "";
   render();

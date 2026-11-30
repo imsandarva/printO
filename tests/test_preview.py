@@ -79,6 +79,27 @@ def test_counter_opens_with_sample_files():
         preview.close()
 
 
+def test_stop_continue_and_discard_answer_on_the_counter():
+    preview = start(port=0, delay=5, sample=True)
+    try:
+        jobs = _json(_open(f"{preview.url}jobs"))
+        ready = next(job for job in jobs["jobs"] if job["name"] == "Invitation.pdf")
+        early = _json(_open(f"{preview.url}jobs/{ready['id']}/stop", {}))
+        assert early["ok"] is False and "isn't available" not in early["message"]
+        printed = _json(_open(f"{preview.url}jobs/{ready['id']}/print", {"copies": 3}))
+        assert printed["job"]["status"] == "printing"
+        stopped = _json(_open(f"{preview.url}jobs/{ready['id']}/stop", {}))
+        assert stopped["ok"] is True and stopped["job"]["status"] == "stopped" and stopped["job"]["can_continue"] is True
+        again = _json(_open(f"{preview.url}jobs/{ready['id']}/continue", {}))
+        assert again["ok"] is True and again["job"]["status"] == "printing"
+        stopped = _json(_open(f"{preview.url}jobs/{ready['id']}/stop", {}))
+        assert stopped["ok"] is True
+        discarded = _json(_open(f"{preview.url}jobs/{ready['id']}/discard", {}))
+        assert discarded["ok"] is True and discarded["job"]["status"] == "ready" and discarded["job"]["can_print"] is True
+    finally:
+        preview.close()
+
+
 def test_turning_a_photo_keeps_the_new_picture():
     kept = rotation_result({"job": {"id": "abc"}, "angle": 90, "preview": {"total": 1, "ready": 1, "revision": "new"}})
     assert kept["angle"] == 90 and kept["preview"]["revision"] == "new" and kept["job"]["id"] == "abc"

@@ -14,7 +14,22 @@ from printo.messages import printer_busy, printer_down, printer_missing, printer
 
 log = logging.getLogger("printo.print")
 _REQUEST = re.compile(r"request id is (\S+)")
-_BAD_ALERT = ("abort", "cancel", "stop-point", "error", "failed")
+# Whole IPP reasons only. This Canon leaves ``processing-to-stop-point`` on every
+# page it accepted, so a substring such as "stop-point" or "error" would call a
+# finished page a refusal and stop the rest of the copies.
+_FAILED_REASONS = frozenset({
+    "aborted-by-system",
+    "job-canceled-by-user",
+    "job-canceled-by-operator",
+    "job-canceled-at-device",
+    "job-completed-with-errors",
+    "document-access-error",
+    "document-format-error",
+    "compression-error",
+    "unsupported-compression",
+    "unsupported-document-format",
+    "submission-interrupted",
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,10 +118,7 @@ def job_outcome(active_text: str, done_text: str, job_id: str) -> str:
     done = parse_job_alerts(done_text)
     if job_id not in done:
         return "missing"
-    alerts = done[job_id].lower()
-    if any(word in alerts for word in _BAD_ALERT):
-        return "aborted"
-    return "completed"
+    return "aborted" if _failed(done[job_id]) else "completed"
 
 
 class Cups:
@@ -158,6 +170,14 @@ class Cups:
         if result.code != 0:
             log.warning("cancel %s failed: %s", job_id, (result.err or result.out)[-300:])
         return result.code == 0
+
+
+def _failed(alerts: str) -> bool:
+    return bool(_tokens(alerts) & _FAILED_REASONS)
+
+
+def _tokens(alerts: str) -> set[str]:
+    return {piece for piece in re.split(r"[\s,;]+", (alerts or "").lower()) if piece}
 
 
 def _looks_like_cups_id(job_id: str) -> bool:

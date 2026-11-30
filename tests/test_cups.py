@@ -18,10 +18,27 @@ MF3010-2                sandarva3         1024   Wed 23 Apr 2025 09:00:00 AM +05
 def test_job_ids_do_not_partially_match():
     assert job_outcome(_ACTIVE, _DONE, "MF3010-16") == "active"
     assert job_outcome(_ACTIVE, _DONE, "MF3010-1") == "missing"
-    assert job_outcome(_ACTIVE, _DONE, "MF3010-15") == "aborted"
+    # This printer writes processing-to-stop-point on every page it accepted.
+    assert job_outcome(_ACTIVE, _DONE, "MF3010-15") == "completed"
     assert job_outcome(_ACTIVE, _DONE, "MF3010-2") == "completed"
     assert "MF3010-15" in parse_job_alerts(_DONE)
     assert "MF3010-1" not in parse_job_alerts(_DONE)
+
+
+def test_a_real_refusal_is_still_a_refusal():
+    for alerts in (
+        "aborted-by-system",
+        "job-canceled-by-user",
+        "job-completed-with-errors",
+        "processing-to-stop-point, job-completed-with-errors",
+        "document-format-error",
+    ):
+        done = f"MF3010-4 sandarva3 1024 Sun 29 Nov 2026 12:49:30 PM +0545\n\tAlerts: {alerts}\n"
+        assert job_outcome("", done, "MF3010-4") == "aborted"
+    accepted = "MF3010-18 sandarva3 279552 Sun 29 Nov 2026 12:49:30 PM +0545\n\tAlerts: processing-to-stop-point\n"
+    assert job_outcome("", accepted, "MF3010-18") == "completed"
+    warnings = "MF3010-19 sandarva3 1024 Sun 29 Nov 2026 12:49:30 PM +0545\n\tAlerts: job-completed-with-warnings\n"
+    assert job_outcome("", warnings, "MF3010-19") == "completed"
 
 
 def test_printer_lines():

@@ -13,11 +13,11 @@ from printo.domain.job import Job
 from printo.domain.kinds import IMAGE, OFFICE, PDF
 from printo.domain.pages import selection
 from printo.domain.rotate import parse_angle, parse_rotations
-from printo.domain.status import CONVERTING, DONE, FAILED, PRINTING, READY, RECEIVED, STAGE_CONVERT, STAGE_PRINT, can_print, can_retry
+from printo.domain.status import CONVERTING, DONE, FAILED, PRINTING, READY, RECEIVED, STAGE_CONVERT, STAGE_PRINT, STOPPED, can_print, can_retry
 from printo.errors import UserError
 from printo.messages import (
     already_printing, arrived, convert_failed, in_trash, no_retry, not_found, not_ready, office_failed, preparing, present,
-    citizenship_choose, citizenship_pages, citizenship_same, citizenship_wait, printing, ready, rejected, removed,
+    citizenship_choose, citizenship_pages, citizenship_same, citizenship_wait, printing, ready, rejected, removed, stopped_at,
     removed_but_printer, removed_event, sent, still_kept, trashed, trashed_but_printer, validation,
 )
 from printo.pictures.raster import BLANK_JPEG, render_bytes
@@ -156,6 +156,60 @@ class Scene:
             self._arm(job_id, self._finish_print)
         self._emit("job", present(updated))
         return present(updated)
+
+    def stop_job(self, job_id: str) -> dict:
+        with self._lock:
+            job = self._get(job_id)
+            if job.trashed_at:
+                raise UserError(in_trash(), 409)
+            if job.status == PRINTING:
+                self._drop_timer(job_id)
+                total = job.print_total or max(1, (job.page_count or 1) * (job.copies or 1))
+                updated = _with(job, status=STOPPED, message=stopped_at(job.print_done, total), print_total=total)
+            elif job.status == STOPPED:
+                updated = job
+            else:
+                raise UserError("This print isn't running.", 409)
+            self._save(updated)
+        shown = present(updated)
+        self._emit("job", shown)
+        return shown
+
+    def continue_job(self, job_id: str) -> dict:
+        return self._resume(job_id, reprint=False)
+
+    def reprint_last(self, job_id: str) -> dict:
+        return self._resume(job_id, reprint=True)
+
+    def discard_run(self, job_id: str) -> dict:
+        with self._lock:
+            job = self._paused(job_id)
+            updated = _with(job, status=READY, failure_stage=None, message=ready(), pages_spec=None, copies=None, cups_job_id=None, print_total=None, print_done=0, print_reprint_last=False)
+            self._save(updated)
+        shown = present(updated)
+        self._emit("job", shown)
+        return shown
+
+    def _resume(self, job_id: str, *, reprint: bool) -> dict:
+        with self._lock:
+            job = self._paused(job_id)
+            if reprint and job.print_done < 1:
+                raise UserError("There isn't a finished page to print again.", 409)
+            done = job.print_done - 1 if reprint else job.print_done
+            updated = _with(job, status=PRINTING, message=printing(), print_done=done, print_reprint_last=reprint)
+            self._save(updated)
+            self._arm(job_id, self._finish_print)
+        shown = present(updated)
+        self._emit("job", shown)
+        return shown
+
+    def _paused(self, job_id: str) -> Job:
+        job = self._get(job_id)
+        if job.trashed_at:
+            raise UserError(in_trash(), 409)
+        if job.status != STOPPED or not job.print_total:
+            raise UserError(not_ready(), 409)
+        return job
 
     def citizenship(self, ids: list[str]) -> dict:
         if len(ids) != 2 or not all(isinstance(item, str) for item in ids):
