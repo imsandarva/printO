@@ -1,9 +1,27 @@
 # The shop wifi. The Python process never touches this. Start-shop is the only caller.
 # It expects ROOT and PORT, and it fills IFACE, PREVIOUS, HOT, SSID, and PASS.
 
+_HOTSPOT_BAND="bg"
+_HOTSPOT_CHANNEL="6"
+
 wifi_iface() {
   if [[ -n "${PRINTO_WIFI_IFACE:-}" ]]; then printf '%s\n' "$PRINTO_WIFI_IFACE"; return; fi
   nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi" { print $1; exit }'
+}
+
+wifi_supports_ap() {
+  local iface="$1" phy
+  command -v iw >/dev/null || return 0
+  phy="$(iw dev "$iface" info 2>/dev/null | awk '$1=="wiphy"{print $2}')"
+  [[ -n "$phy" ]] || return 1
+  iw phy "$phy" info 2>/dev/null | grep -qE '^\s+\* AP'
+}
+
+apply_hotspot_profile() {
+  nmcli connection modify printO connection.interface-name "$IFACE" 802-11-wireless.mode ap \
+    802-11-wireless.ssid "$SSID" 802-11-wireless.band "$_HOTSPOT_BAND" 802-11-wireless.channel "$_HOTSPOT_CHANNEL" \
+    802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.psk "$PASS" ipv4.method shared \
+    ipv4.addresses 10.42.0.1/24 ipv6.method disabled connection.autoconnect no
 }
 
 read_wifi() {
@@ -104,20 +122,28 @@ bring_hotspot() {
   command -v nmcli >/dev/null || { printf '%s\n' "This computer can't share a wifi hotspot."; exit 1; }
   IFACE="$(wifi_iface)"
   [[ -n "$IFACE" ]] || { printf '%s\n' "This computer doesn't have a wifi device that can be a hotspot."; exit 1; }
+  if ! wifi_supports_ap "$IFACE"; then
+    printf '%s\n' "This computer's wifi (${IFACE}) can't run as a hotspot, so the shop can't share wifi with phones."
+    printf '%s\n' "You may need a USB wifi adapter that supports access-point mode on Linux, or a small router wired to this laptop."
+    exit 1
+  fi
   teardown_connectivity
   install_connectivity_dns
   nmcli radio wifi on >/dev/null
   remember_previous
   if have_hotspot; then
-    nmcli connection modify printO connection.interface-name "$IFACE" 802-11-wireless.mode ap \
-      802-11-wireless.ssid "$SSID" 802-11-wireless.band bg 802-11-wireless-security.key-mgmt wpa-psk \
-      802-11-wireless-security.psk "$PASS" ipv4.method shared ipv4.addresses 10.42.0.1/24 \
-      ipv6.method disabled connection.autoconnect no
+    apply_hotspot_profile
   else
-    nmcli device wifi hotspot ifname "$IFACE" con-name printO ssid "$SSID" password "$PASS" band bg >/dev/null
-    nmcli connection modify printO ipv6.method disabled connection.autoconnect no ipv4.addresses 10.42.0.1/24
+    if ! nmcli device wifi hotspot ifname "$IFACE" con-name printO ssid "$SSID" password "$PASS" band "$_HOTSPOT_BAND" >/dev/null 2>&1; then
+      printf '%s\n' "This computer couldn't turn on the shop wifi. If this keeps happening, the wifi card may not support hotspot mode."
+      exit 1
+    fi
+    apply_hotspot_profile
   fi
-  nmcli connection up printO >/dev/null
+  if ! nmcli connection up printO >/dev/null 2>&1; then
+    printf '%s\n' "The shop wifi didn't start. Check that nothing else is using the wifi, then try again."
+    exit 1
+  fi
   redirect_probe_port
   HOT=1
 }
