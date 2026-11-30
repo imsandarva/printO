@@ -26,6 +26,16 @@ export function rotateIcon() {
   );
 }
 
+export function warnIcon() {
+  return svg(
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/>' +
+    '<path d="M12 7.5v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<circle cx="12" cy="16.7" r="0.95" fill="currentColor"/>' +
+    '</svg>',
+  );
+}
+
 export function clearIcon() {
   return svg('<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>');
 }

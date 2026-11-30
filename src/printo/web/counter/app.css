@@ -9,6 +9,11 @@ body {
   height: 100%;
   display: flex;
   flex-direction: column;
+  transition: box-shadow 0.18s ease;
+}
+
+body.dropping .shell {
+  box-shadow: inset 0 0 0 1.5px rgba(26, 23, 20, 0.42);
 }
 
 .top {
@@ -126,8 +131,13 @@ body {
   transition: bottom 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-body:has(#toast) .printer {
+body:has(#toast) .printer,
+body:has(#snack) .printer {
   bottom: 78px;
+}
+
+body:has(#toast):has(#snack) .printer {
+  bottom: 134px;
 }
 
 .printer span {
@@ -1935,6 +1945,88 @@ body:has(#toast) .printer {
   color: #fff;
 }
 
+.snack {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 26;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(36rem, calc(100% - 32px));
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 1px 0 rgba(255, 252, 247, 0.16) inset, 0 18px 40px rgba(26, 23, 20, 0.28);
+  animation: toast-in 0.28s cubic-bezier(0.22, 0.8, 0.24, 1);
+  pointer-events: none;
+}
+
+body:has(#toast) .snack {
+  bottom: 78px;
+}
+
+.snack.leaving {
+  animation: snack-out 0.18s ease forwards;
+}
+
+.notice {
+  width: min(26rem, 100%);
+  padding: 28px 26px 20px;
+}
+
+.notice-mark {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #d92d20;
+  background: rgba(217, 45, 32, 0.1);
+}
+
+.notice-mark svg {
+  width: 26px;
+  height: 26px;
+}
+
+.notice h2 {
+  text-wrap: balance;
+}
+
+.notice-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.notice-ok {
+  appearance: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.notice-ok:hover {
+  background: #2a241f;
+}
+
+.notice-ok:active {
+  transform: scale(0.985);
+}
+
 @keyframes tally-in {
   from {
     opacity: 0.45;
@@ -1968,6 +2060,13 @@ body:has(#toast) .printer {
   to {
     opacity: 1;
     transform: translateX(-50%);
+  }
+}
+
+@keyframes snack-out {
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
   }
 }
 
@@ -2166,6 +2265,7 @@ body:has(#toast) .printer {
   .card.glow .num,
   .tick.on .ord,
   .caret,
+  .snack,
   .spin,
   .half img.is-placed,
   .preview-wait,
@@ -2186,7 +2286,20 @@ body:has(#toast) .printer {
     bottom: 16px;
   }
 
-  body:has(#toast) .printer {
+  body:has(#toast) .printer,
+  body:has(#snack) .printer {
+    bottom: 74px;
+  }
+
+  body:has(#toast):has(#snack) .printer {
+    bottom: 128px;
+  }
+
+  .snack {
+    bottom: 16px;
+  }
+
+  body:has(#toast) .snack {
     bottom: 74px;
   }
 

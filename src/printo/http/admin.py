@@ -3,14 +3,16 @@
 import asyncio
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from printo.domain.job import Job
 from printo.errors import UserError
 from printo.http.respond import succeed
+from printo.http.upload import blocks
 from printo.messages import not_found, present, restored, running
+from printo.services.notice import describe
 
 router = APIRouter(prefix="/admin")
 
@@ -33,9 +35,38 @@ class RotateBody(BaseModel):
     angle: int | None = None
 
 
+class NoticeBody(BaseModel):
+    tried: int = 0
+    imported: int = 0
+    video: int = 0
+    audio: int = 0
+    other: int = 0
+    folders: int = 0
+    problems: list[str] = Field(default_factory=list)
+    full: bool = False
+
+
 @router.get("/health")
 def health() -> object:
     return succeed({"message": running()})
+
+
+@router.post("/imports")
+async def import_file(request: Request, file: UploadFile = File(...)) -> object:
+    job = await request.app.state.ctx.paste.receive(file.filename or "file", blocks(file))
+    return succeed({"job": present(job)}, 201)
+
+
+@router.post("/imports/clipboard")
+async def import_clipboard(request: Request) -> object:
+    notice = await request.app.state.ctx.paste.from_clipboard()
+    return succeed({"notice": notice})
+
+
+@router.post("/imports/notice")
+def import_notice(body: NoticeBody) -> object:
+    notice = describe(body.tried, body.imported, body.video, body.audio, body.other, body.folders, body.problems, body.full)
+    return succeed({"notice": notice})
 
 
 @router.get("/printer")

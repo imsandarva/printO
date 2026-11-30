@@ -13,11 +13,13 @@ The entrypoint (`printo`) only loads settings and starts the process. `wiring.py
 | --- | --- |
 | HTTP | `POST /upload` for phones. `/admin/...` for the laptop only. |
 | Screens | The phone page and the counter. Plain files served by this process, so there is no second program and no build step to keep in memory. The phone page is one screen: choose, review, send, and see that the shop received the files. Previews are drawn on the page itself, on the phone and on the counter, so the browser's PDF window never frames a sheet. |
-| Ingest | Writes the upload to a temporary name, fsyncs it, then renames it into the job folder, then records the job. |
+| Ingest | Writes the upload to a temporary name, fsyncs it, then renames it into the job folder, then records the job. A file pasted on the counter uses this same door. |
 | Store | One SQLite table for state. The file bytes stay on disk. Files are kept by name, not by a spoken code. A queue that also has unused visit columns from an earlier layout is still opened; those columns are left in place. A queue from a still newer layout is refused. |
 | Converter | One worker. PDFs are checked and copied, photos become A4 PDFs, and office or named UTF-8 text files go through LibreOffice, then that process exits. |
 | Print | Builds the exact PDF (chosen pages, repeated per copy) and hands it to CUPS. |
 | Print runner | Feeds one confirmed page to CUPS at a time and sleeps while no run is waiting. |
+
+On the counter, Ctrl+V (or a drop onto the window) takes files copied on this computer. They are prepared and listed like a file that arrived from a phone. The phone's burst limit does not apply, but a full disk and anything that is not a printable file still refuse. A video or a sound file is named as such. A mix says how many were added and that the rest are not supported. When the browser cannot hand over the bytes, the process reads the file list from the desktop clipboard and copies those files itself. A cut is treated as a copy, so the originals stay put.
 
 Sent files stay until someone at the counter deletes them. Delete moves a file to Trash: it leaves the counter, and the bytes stay until it is deleted from Trash. Nothing is deleted because it was printed, or because a few hours or days have passed. A half-written upload is still dropped the next time the shop starts, because it never became a file.
 

@@ -60,6 +60,9 @@ The counter screen puts the file list on the left, the print controls beside it,
 | `POST /admin/jobs/{id}/continue` | Continues a stopped run from its next unconfirmed page. |
 | `POST /admin/jobs/{id}/reprint-last` | Repeats the last confirmed page, then continues the stopped run. |
 | `POST /admin/jobs/{id}/discard` | Discards a stopped run and returns the file to Ready to print. |
+| `POST /admin/imports` | One file from the counter, the same door as a phone upload. A video or a sound file is refused and named. |
+| `POST /admin/imports/clipboard` | Files copied in the file manager, when the browser could not hand over the bytes. |
+| `POST /admin/imports/notice` | The sentence for a paste: how many were added, and what was left out. |
 | `POST /admin/citizenship` | Body `{"ids": ["…", "…"]}`, two different single-page files, first then second. Answers with the new one-page file. |
 | `POST /admin/jobs/{id}/retry` | Prepare again after a conversion failure. |
 | `POST /admin/jobs/{id}/trash` | Move it to Trash. The file stays. A page already with the printer is allowed to finish, but no further page is sent. |
@@ -74,6 +77,12 @@ On the counter, pages are one choice: all, even pages only, odd pages only, or a
 Printing a `done` job sends it again. That is the reprint. The printer being off refuses the print and leaves the file ready. A second click while it is already `printing` is refused.
 
 `done` / "Sent to the printer." means CUPS confirmed each page in the run. It does not prove a person watched the final sheet land in the tray. If the result looks wrong, print it again. If the printer becomes unavailable or a page waits too long, the run stops in place so the owner can fix the printer and Continue deliberately.
+
+## Files from this computer
+
+On the counter, copy the files in the file manager and press Ctrl+V, or drop them on the window. They show up in the same list, under the day they were added, and print the same way as a file from a phone. Pasting into a number or a page field still pastes that text.
+
+A short note says how many were added, and it stays for about two seconds. A video, a sound file, a folder, or anything else that can't be printed stays out. One video says that video files aren't supported, with a red mark. A mix says how many you tried, how many were added, and that the rest aren't supported.
 
 ## Citizenship
 

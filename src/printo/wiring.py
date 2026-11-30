@@ -13,6 +13,7 @@ from printo.services.citizenship import Citizenship
 from printo.services.events import Events
 from printo.services.ingest import Ingest
 from printo.services.limits import Limits
+from printo.services.paste import Paste
 from printo.services.printing import PrintService
 from printo.services.rotate import RotationService
 from printo.services.trash import Trash
@@ -36,6 +37,7 @@ class Context:
     printing: PrintService
     trash: Trash
     ingest: Ingest
+    paste: Paste
     citizenship: Citizenship
     rotation: RotationService
     limits: Limits
@@ -55,12 +57,13 @@ def build_context(settings: Settings, cups: PrinterPort | None = None, clock: Cl
     printer = cups or Cups(settings.printer)
     runner = PrintRunner(settings, jobs, files, printer, events)
     limits = Limits(settings, files)
+    ingest = Ingest(settings, jobs, files, limits, converter, events)
     return Context(
         settings=settings, clock=clock, db=db, jobs=jobs, files=files, events=events, cups=printer, office=office,
         converter=converter, runner=runner, limits=limits, pictures=pictures,
         printing=PrintService(settings, jobs, files, printer, events, runner),
         trash=Trash(jobs, files, runner, events, converter),
-        ingest=Ingest(settings, jobs, files, limits, converter, events),
+        ingest=ingest, paste=Paste(ingest, settings),
         citizenship=Citizenship(jobs, files, events, pictures),
         rotation=RotationService(jobs, files, pictures),
     )

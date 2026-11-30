@@ -49,7 +49,7 @@ async def _guard(request: Request, call_next):
 
 
 async def _user_error(_request: Request, exc: UserError):
-    return fail(exc.message, exc.status)
+    return fail(exc.message, exc.status, exc.reason)
 
 
 async def _bad_request(_request: Request, _exc: RequestValidationError):

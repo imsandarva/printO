@@ -7,5 +7,8 @@ def succeed(payload: dict, status: int = 200) -> JSONResponse:
     return JSONResponse({"ok": True, **payload}, status_code=status)
 
 
-def fail(message: str, status: int) -> JSONResponse:
-    return JSONResponse({"ok": False, "message": message}, status_code=status)
+def fail(message: str, status: int, reason: str = "") -> JSONResponse:
+    body = {"ok": False, "message": message}
+    if reason:
+        body["reason"] = reason
+    return JSONResponse(body, status_code=status)

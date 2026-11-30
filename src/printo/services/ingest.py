@@ -30,8 +30,12 @@ class Ingest:
         self.converter = converter
         self.events = events
 
-    async def accept(self, filename: str, blocks: AsyncIterator[bytes], ip: str) -> Job:
-        self.limits.allow(ip)
+    async def accept(self, filename: str, blocks: AsyncIterator[bytes], ip: str, *, metered: bool = True) -> Job:
+        # A phone is counted so a burst cannot fill the disk. The counter is the shopkeeper, so a paste is not.
+        if metered:
+            self.limits.allow(ip)
+        else:
+            self.limits.ensure_disk()
         partial = self.files.new_partial()
         job: Job | None = None
         try:

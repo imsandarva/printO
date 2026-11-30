@@ -20,6 +20,59 @@ def bad_type() -> str:
     return "We can take a PDF, document, text file, or photo. This one isn't any of those."
 
 
+def imported_files(count: int) -> str:
+    return "Imported 1 file." if count == 1 else f"Imported {count} files."
+
+
+def video_unsupported(count: int) -> str:
+    return "This video isn't supported." if count == 1 else "Video files aren't supported."
+
+
+def audio_unsupported(count: int) -> str:
+    return "This audio file isn't supported." if count == 1 else "Audio files aren't supported."
+
+
+def folders_unsupported() -> str:
+    return "Folders aren't supported. Copy the files inside, then paste those."
+
+
+def import_mixed(tried: int, kept: int) -> str:
+    return f"You tried to import {_files(tried)}. Only {_added(kept)}. The others aren't supported."
+
+
+def import_none(tried: int) -> str:
+    if tried == 1:
+        return "This file isn't something we can print."
+    return f"You tried to import {_files(tried)}. None of them are files we can print."
+
+
+def import_failed(tried: int, kept: int) -> str:
+    if kept <= 0:
+        return "That file couldn't be added." if tried == 1 else f"You tried to import {_files(tried)}. None of them could be added."
+    return f"You tried to import {_files(tried)}. Only {_added(kept)}."
+
+
+def counter_full() -> str:
+    return "This computer is too full to add more files right now."
+
+
+def counter_full_after(count: int) -> str:
+    head = "Imported 1 file" if count == 1 else f"Imported {count} files"
+    return f"{head}. This computer is too full to add the rest."
+
+
+def unreadable() -> str:
+    return "That file couldn't be opened."
+
+
+def _files(count: int) -> str:
+    return "1 file" if count == 1 else f"{count} files"
+
+
+def _added(count: int) -> str:
+    return "1 was added" if count == 1 else f"{count} were added"
+
+
 def disk_full() -> str:
     return "The shop computer is too full to take new files right now. Please ask at the counter."
 

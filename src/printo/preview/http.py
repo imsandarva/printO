@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from printo.domain.status import ALL
 from printo.errors import UserError
-from printo.messages import connected, hidden, printer_ready, restored, try_again, unexpected, validation
+from printo.messages import connected, hidden, printer_ready, restored, too_big, try_again, unexpected, validation
 from printo.preview.feed import pack
 from printo.preview.files import asset, asset_headers, counter_page, page_headers
 
@@ -31,6 +31,9 @@ _RETRY = re.compile(r"^/admin/jobs/([0-9a-f]{32})/retry$")
 _TRASH = re.compile(r"^/admin/jobs/([0-9a-f]{32})/trash$")
 _RESTORE = re.compile(r"^/admin/jobs/([0-9a-f]{32})/restore$")
 _CITIZENSHIP = "/admin/citizenship"
+_IMPORTS = "/admin/imports"
+# Above the default file limit, so the shop, not this window, decides what is too large.
+_RELAY_MAX = 80 * 1024 * 1024
 _JSON = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 _PICTURE = {"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"}
 
@@ -74,6 +77,9 @@ def route(handler: Handler, method: str, path: str) -> None:
         return
     if path == "/admin/events" and method == "GET":
         send_events(handler)
+        return
+    if path == _IMPORTS or path.startswith(_IMPORTS + "/"):
+        relay_import(handler, method, path)
         return
     if (found := _ITEM.fullmatch(path)) and method == "GET":
         send_json(handler, {"ok": True, "job": handler.server.desk.one(found.group(1))})
@@ -130,6 +136,20 @@ def route(handler: Handler, method: str, path: str) -> None:
         raise UserError(hidden(), 404)
     body, media = found_asset
     send_bytes(handler, 200, media, body, asset_headers())
+
+
+def relay_import(handler: Handler, method: str, path: str) -> None:
+    if method != "POST":
+        raise UserError(try_again(), 405)
+    forward = getattr(handler.server.desk, "relay", None)
+    if forward is None:
+        raise UserError(try_again(), 404)
+    length = int(handler.headers.get("Content-Length", "0") or 0)
+    if length < 0 or length > _RELAY_MAX:
+        raise UserError(too_big(), 413)
+    raw = handler.rfile.read(length) if length else b""
+    status, payload = forward(method, path, raw, handler.headers.get("Content-Type"))
+    send_bytes(handler, status, "application/json; charset=utf-8", payload, _JSON)
 
 
 def send_page(handler: Handler) -> None:

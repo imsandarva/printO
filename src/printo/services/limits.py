@@ -20,10 +20,10 @@ class Limits:
         self._global: deque[float] = deque()
 
     def allow(self, ip: str) -> None:
-        self._disk()
+        self.ensure_disk()
         self._rate(ip or "unknown")
 
-    def _disk(self) -> None:
+    def ensure_disk(self) -> None:
         target = self.files.root if self.files.root.exists() else self.files.root.parent
         free = shutil.disk_usage(target).free
         needed = self.settings.min_free_bytes + self.settings.max_upload_bytes

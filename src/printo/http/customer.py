@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, Request, UploadFile
 from printo.desk import shop_name
 from printo.http.guard import host_of
 from printo.http.respond import succeed
+from printo.http.upload import blocks
 from printo.messages import received
 
 router = APIRouter()
@@ -19,13 +20,5 @@ def shop(request: Request) -> object:
 
 @router.post("/upload")
 async def upload(request: Request, file: UploadFile = File(...)):
-    job = await request.app.state.ctx.ingest.accept(file.filename or "", _blocks(file), host_of(request))
+    job = await request.app.state.ctx.ingest.accept(file.filename or "", blocks(file), host_of(request))
     return succeed({"message": received()}, 201)
-
-
-async def _blocks(file: UploadFile):
-    while True:
-        block = await file.read(1024 * 1024)
-        if not block:
-            break
-        yield block

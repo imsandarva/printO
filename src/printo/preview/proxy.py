@@ -92,6 +92,20 @@ class ProxyDesk:
     def printer(self) -> dict:
         return _json(self, "GET", "printer")
 
+    def relay(self, method: str, path: str, body: bytes, content_type: str | None) -> tuple[int, bytes]:
+        # The counter page posts a paste here while you are changing it. The shop still does the work.
+        suffix = path.removeprefix("/admin/").lstrip("/")
+        request = urllib.request.Request(f"{self._base}/{suffix}", data=body or None, method=method)
+        if content_type:
+            request.add_header("Content-Type", content_type)
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return response.status, response.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.read()
+        except (OSError, urllib.error.URLError):
+            raise UserError(try_again(), 502) from None
+
 
 def rotation_result(body: dict) -> dict:
     """Keep the rebuilt picture with the turn. A photo is placed again; the sheet has to show that."""

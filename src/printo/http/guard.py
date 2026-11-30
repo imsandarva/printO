@@ -22,7 +22,8 @@ def blocked(request: Request, settings: Settings):
     if path == "/admin" or path.startswith("/admin/"):
         if host_of(request) not in settings.admin_hosts:
             return fail(hidden(), 404)
-    if request.method == "POST" and path == "/upload":
+    # The counter paste uses the same size ceiling as a phone. The clipboard read does not.
+    if request.method == "POST" and path in {"/upload", "/admin/imports"}:
         return _too_large(request, settings)
     return None
 

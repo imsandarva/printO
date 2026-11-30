@@ -7,6 +7,7 @@ import { el } from "./dom.js";
 import { clampFit } from "./fit.js";
 import { trashIcon } from "./icons.js";
 import { clampPage, pageNumbers, paintPages, readPages, writePages } from "./pages.js";
+import { watchPaste } from "./paste.js";
 import { paintQueue, setOpen, writeBorn } from "./queue.js";
 import { adoptPreview, closeSheets, focusSheets, pulseRotateButton, rotateSheetsInPlace, setLandscapeMode, showSheets, updateSheetsState } from "./sheets.js";
 import { paintAsk, paintBin } from "./trash.js";
@@ -45,6 +46,7 @@ function boot() {
   document.addEventListener("pointerdown", warmSound, { passive: true });
   document.addEventListener("click", onDeskClick);
   document.addEventListener("keydown", onKey);
+  watchPaste();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   window.setInterval(renderQueue, 30000);
   window.setInterval(loadPrinter, 8000);
