@@ -18,7 +18,7 @@ _PAGE = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": (
-        "default-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; "
+        "default-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; "
         "connect-src 'self'; img-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
     ),
 }
@@ -31,6 +31,7 @@ _PUBLIC = {
     "customer.css": ("customer/app.css", "text/css; charset=utf-8"),
     "customer.js": ("customer/app.js", "text/javascript; charset=utf-8"),
     "mark.svg": ("mark.svg", "image/svg+xml"),
+    "fonts/InterVariable.woff2": ("fonts/InterVariable.woff2", "font/woff2"),
 }
 _COUNTER = {
     "counter.css": ("counter/app.css", "text/css; charset=utf-8"),

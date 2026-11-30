@@ -11,7 +11,7 @@ _PAGE_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": (
-        "default-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; "
+        "default-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; "
         "connect-src 'self'; img-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'"
     ),
 }
@@ -21,6 +21,7 @@ _ASSETS = {
     "/admin/c/counter.css": (_WEB / "counter" / "app.css", "text/css; charset=utf-8"),
     "/admin/c/counter.js": (_WEB / "counter" / "app.js", "text/javascript; charset=utf-8"),
     "/c/common.css": (_WEB / "common.css", "text/css; charset=utf-8"),
+    "/c/fonts/InterVariable.woff2": (_WEB / "fonts" / "InterVariable.woff2", "font/woff2"),
     "/favicon.svg": (_WEB / "mark.svg", "image/svg+xml"),
     "/favicon.ico": (_WEB / "mark.svg", "image/svg+xml"),
 }

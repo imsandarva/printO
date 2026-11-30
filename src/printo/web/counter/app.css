@@ -13,7 +13,7 @@ body {
 }
 
 body.dropping .shell {
-  box-shadow: inset 0 0 0 1.5px rgba(26, 23, 20, 0.42);
+  box-shadow: inset 0 0 0 1.5px rgb(29 29 31 / 0.42);
 }
 
 .top {
@@ -35,7 +35,7 @@ body.dropping .shell {
 .citizenship,
 .pill {
   appearance: none;
-  border: 1px solid rgba(26, 23, 20, 0.08);
+  border: 1px solid rgb(29 29 31 / 0.08);
   height: 36px;
   padding: 0 15px;
   border-radius: 999px;
@@ -47,16 +47,16 @@ body.dropping .shell {
 
 
 .citizenship {
-  background: rgba(255, 252, 247, 0.9);
+  background: rgb(255 255 255 / 0.9);
   color: var(--ink);
-  box-shadow: 0 1px 0 rgba(255, 252, 247, 0.95) inset, 0 8px 18px rgba(70, 48, 24, 0.06);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.95) inset, 0 8px 18px rgb(0 0 0 / 0.06);
   transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   animation: pair-in 0.34s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .citizenship:hover {
   background: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 10px 22px rgba(70, 48, 24, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 10px 22px rgb(0 0 0 / 0.08);
 }
 
 .citizenship:active {
@@ -82,7 +82,7 @@ body.dropping .shell {
 }
 
 .pill.cancel:hover {
-  background: rgba(26, 23, 20, 0.05);
+  background: rgb(29 29 31 / 0.05);
   color: var(--ink);
 }
 
@@ -92,19 +92,19 @@ body.dropping .shell {
 }
 
 .pill.done {
-  background: rgba(26, 23, 20, 0.07);
+  background: rgb(29 29 31 / 0.07);
   border-color: transparent;
-  color: rgba(26, 23, 20, 0.3);
+  color: rgb(29 29 31 / 0.3);
 }
 
 .pill.done:not(:disabled) {
   background: var(--ink);
   color: var(--paper);
-  box-shadow: 0 8px 18px rgba(26, 23, 20, 0.16);
+  box-shadow: 0 8px 18px rgb(29 29 31 / 0.16);
 }
 
 .pill.done:not(:disabled):hover {
-  background: #2a241f;
+  background: var(--ink-hover);
 }
 
 .pill:disabled {
@@ -123,9 +123,9 @@ body.dropping .shell {
   margin: 0;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(255, 252, 247, 0.94);
+  background: rgb(255 255 255 / 0.94);
   border: 1px solid var(--line);
-  box-shadow: 0 1px 0 rgba(255, 252, 247, 0.8) inset, 0 10px 28px rgba(40, 28, 16, 0.1);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 10px 28px rgb(0 0 0 / 0.1);
   font-size: 0.9rem;
   max-width: min(36rem, calc(100vw - 44px));
   transition: bottom 0.28s cubic-bezier(0.32, 0.72, 0, 1);
@@ -159,14 +159,14 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .printer[data-state="busy"] .dot {
-  background: var(--warn);
+  background: var(--signal-blue);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
 .printer[data-state="off"] .dot,
 .printer[data-state="missing"] .dot,
 .printer[data-state="down"] .dot {
-  background: var(--bad);
+  background: var(--signal-amber);
 }
 
 .main {
@@ -195,7 +195,7 @@ body:has(#toast):has(#snack) .printer {
 
 .rail-title {
   font-size: 1.02rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.03em;
   text-align: center;
 }
@@ -205,7 +205,7 @@ body:has(#toast):has(#snack) .printer {
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--accent-deep);
+  color: var(--ink);
   font-weight: 600;
   font-size: 0.92rem;
   letter-spacing: -0.02em;
@@ -239,7 +239,7 @@ body:has(#toast):has(#snack) .printer {
 
 .rail-back:hover,
 .rail-action:hover {
-  background: rgba(184, 90, 42, 0.1);
+  background: rgb(29 29 31 / 0.1);
 }
 
 .rail-back:active,
@@ -251,7 +251,7 @@ body:has(#toast):has(#snack) .printer {
   flex: none;
   padding: 8px 12px 12px;
   border-top: 1px solid var(--line);
-  background: linear-gradient(to top, rgba(243, 239, 230, 0.98), rgba(243, 239, 230, 0.88));
+  background: linear-gradient(to top, rgb(237 237 240 / 0.98), rgb(237 237 240 / 0.88));
 }
 
 .trash-entry {
@@ -265,7 +265,7 @@ body:has(#toast):has(#snack) .printer {
   border-radius: 14px;
   background: transparent;
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   font-size: 0.98rem;
   letter-spacing: -0.02em;
   transition: background 0.18s ease, transform 0.18s ease;
@@ -279,7 +279,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .trash-entry:hover {
-  background: rgba(26, 23, 20, 0.045);
+  background: rgb(29 29 31 / 0.045);
 }
 
 .trash-entry:hover svg {
@@ -295,10 +295,10 @@ body:has(#toast):has(#snack) .printer {
   min-width: 1.4rem;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(26, 23, 20, 0.06);
+  background: rgb(29 29 31 / 0.06);
   color: var(--ink-soft);
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -335,10 +335,10 @@ body:has(#toast):has(#snack) .printer {
   padding: 0 14px;
   border-radius: 12px;
   background: var(--bad);
-  color: #fffaf7;
+  color: var(--text-on-ink);
   font-weight: 600;
   letter-spacing: -0.015em;
-  box-shadow: 0 8px 18px rgba(142, 51, 40, 0.18);
+  box-shadow: 0 8px 18px rgb(217 45 32 / 0.18);
   transition: transform 0.18s ease, background 0.18s ease;
 }
 
@@ -349,7 +349,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .purge:hover {
-  background: #7c2c22;
+  background: var(--signal-red-hover);
 }
 
 .purge:active {
@@ -357,7 +357,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .purge:disabled {
-  background: rgba(26, 23, 20, 0.08);
+  background: rgb(29 29 31 / 0.08);
   color: var(--ink-soft);
   box-shadow: none;
   cursor: default;
@@ -370,7 +370,7 @@ body:has(#toast):has(#snack) .printer {
   overflow: auto;
   padding: 2px 12px 24px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(26, 23, 20, 0.25) transparent;
+  scrollbar-color: rgb(29 29 31 / 0.25) transparent;
 }
 
 .node.year+.node.year {
@@ -401,11 +401,11 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .fold:hover {
-  background: rgba(26, 23, 20, 0.045);
+  background: rgb(29 29 31 / 0.045);
 }
 
 .fold:active {
-  background: rgba(26, 23, 20, 0.07);
+  background: rgb(29 29 31 / 0.07);
 }
 
 .node.year>.fold {
@@ -425,17 +425,16 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .node.year>.fold .fold-name {
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--ink-soft);
   transition: color 0.18s ease;
 }
 
 .node.month>.fold .fold-name {
   font-size: 1.05rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.2;
 }
@@ -450,29 +449,29 @@ body:has(#toast):has(#snack) .printer {
 .day-num {
   min-width: 1.25rem;
   font-size: 0.95rem;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
 
 .day-name {
   font-size: 0.92rem;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--ink-soft);
   white-space: nowrap;
 }
 
 .node.day.today>.fold {
-  background: rgba(184, 90, 42, 0.08);
+  background: rgb(29 29 31 / 0.08);
 }
 
 .node.day.today>.fold:hover {
-  background: rgba(184, 90, 42, 0.13);
+  background: rgb(29 29 31 / 0.13);
 }
 
 .node.day.today>.fold .day-name {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .chev {
@@ -498,27 +497,12 @@ body:has(#toast):has(#snack) .printer {
 
 .fold-count {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 400;
+  font-style: italic;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-  color: var(--ink-soft);
-  transition: color 0.22s ease;
-}
-
-.node[data-open="false"][data-waiting="true"]>.fold .fold-count {
-  color: var(--accent-deep);
-}
-
-.wait-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(184, 90, 42, 0.14);
-}
-
-.node[data-open="true"]>.fold .wait-dot {
-  display: none;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
 }
 
 .fold-body {
@@ -581,7 +565,7 @@ body:has(#toast):has(#snack) .printer {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1.5px solid rgba(26, 23, 20, 0.28);
+  border: 1.5px solid rgb(29 29 31 / 0.28);
   display: grid;
   place-items: center;
   flex: none;
@@ -603,7 +587,7 @@ body:has(#toast):has(#snack) .printer {
 
 .tick .ord {
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
 }
@@ -613,7 +597,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .card.picking.on {
-  background: rgba(184, 90, 42, 0.08);
+  background: rgb(29 29 31 / 0.08);
   box-shadow: none;
 }
 
@@ -622,11 +606,11 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .card.picking.on:hover {
-  background: rgba(184, 90, 42, 0.12);
+  background: rgb(29 29 31 / 0.12);
 }
 
 .card:hover {
-  background: rgba(26, 23, 20, 0.035);
+  background: rgb(29 29 31 / 0.035);
 }
 
 .card.on {
@@ -642,7 +626,7 @@ body:has(#toast):has(#snack) .printer {
   bottom: 14px;
   width: 3px;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--ink);
 }
 
 .card.fresh {
@@ -658,8 +642,8 @@ body:has(#toast):has(#snack) .printer {
   padding: 0 7px;
   min-width: 11.5ch;
   min-height: 1.35em;
-  background: rgba(255, 252, 247, 0.94);
-  box-shadow: inset 0 0 0 1px rgba(26, 23, 20, 0.12), 0 1px 0 rgba(255, 255, 255, 0.85);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: inset 0 0 0 1px rgb(29 29 31 / 0.12), 0 1px 0 rgba(255, 255, 255, 0.85);
   overflow: visible;
   text-overflow: clip;
 }
@@ -677,8 +661,8 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .card.glow {
-  background: rgba(31, 107, 69, 0.08);
-  box-shadow: inset 0 0 0 1.5px rgba(20, 110, 64, 0.95), inset 0 0 22px rgba(31, 107, 69, 0.2);
+  background: rgb(48 179 92 / 0.08);
+  box-shadow: inset 0 0 0 1.5px rgb(48 179 92 / 0.95), inset 0 0 22px rgb(48 179 92 / 0.2);
   animation: born-glow 2s cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
 }
 
@@ -687,10 +671,10 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .card.glow .num {
-  color: #0e6a3a;
-  background: rgba(255, 252, 247, 0.96);
-  box-shadow: 0 0 0 1.5px rgba(20, 110, 64, 1), 0 0 16px rgba(31, 107, 69, 0.5);
-  text-shadow: 0 0 12px rgba(31, 107, 69, 0.35);
+  color: var(--signal-green-text);
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 0 0 1.5px rgb(48 179 92 / 1), 0 0 16px rgb(48 179 92 / 0.5);
+  text-shadow: 0 0 12px rgb(48 179 92 / 0.35);
   animation: name-glow 2s cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
 }
 
@@ -702,7 +686,7 @@ body:has(#toast):has(#snack) .printer {
   left: 14px;
   right: 10px;
   height: 1px;
-  background: rgba(26, 23, 20, 0.07);
+  background: rgb(29 29 31 / 0.07);
   pointer-events: none;
   transition: background 0.18s ease;
 }
@@ -774,10 +758,9 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .ticket {
-  font-family: var(--serif);
   font-weight: 600;
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
-  line-height: 1.15;
+  font-size: clamp(1.5rem, 3vw, 1.5rem);
+  line-height: 1.25;
   letter-spacing: -0.02em;
   margin: 2px 0 10px;
   overflow-wrap: anywhere;
@@ -885,14 +868,14 @@ body:has(#toast):has(#snack) .printer {
   height: 32px;
   padding: 0 10px 0 11px;
   border-radius: 999px;
-  border: 1px solid rgba(184, 90, 42, 0.26);
-  background: rgba(255, 252, 247, 0.92);
-  color: var(--accent-deep);
-  font-size: 0.78rem;
-  font-weight: 600;
+  border: 1px solid rgb(29 29 31 / 0.26);
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 4px 12px rgba(70, 48, 24, 0.06);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 4px 12px rgb(0 0 0 / 0.06);
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
   animation: scope-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -906,7 +889,7 @@ body:has(#toast):has(#snack) .printer {
 
 .rotate-scope:hover {
   background: #fff;
-  border-color: rgba(184, 90, 42, 0.48);
+  border-color: rgb(29 29 31 / 0.48);
 }
 
 .rotate-scope:hover svg {
@@ -925,10 +908,10 @@ body:has(#toast):has(#snack) .printer {
   height: 42px;
   padding: 0;
   border-radius: 13px;
-  border: 1px solid rgba(26, 23, 20, 0.09);
-  background: rgba(255, 252, 247, 0.94);
+  border: 1px solid rgb(29 29 31 / 0.09);
+  background: rgb(255 255 255 / 0.94);
   color: var(--ink);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.94) inset, 0 6px 16px rgba(70, 48, 24, 0.07), 0 1px 2px rgba(70, 48, 24, 0.04);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.94) inset, 0 6px 16px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
   touch-action: manipulation;
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
@@ -941,10 +924,10 @@ body:has(#toast):has(#snack) .printer {
 
 .rotate-btn:hover:not(:disabled) {
   background: #fff;
-  border-color: rgba(184, 90, 42, 0.3);
-  color: var(--accent-deep);
+  border-color: var(--control-outline-hover);
+  color: var(--ink);
   transform: translateY(-1px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.96) inset, 0 8px 20px rgba(70, 48, 24, 0.1), 0 2px 4px rgba(70, 48, 24, 0.05);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.96) inset, 0 8px 20px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.05);
 }
 
 .rotate-btn:active:not(:disabled) {
@@ -966,10 +949,10 @@ body:has(#toast):has(#snack) .printer {
   height: 42px;
   padding: 0;
   border-radius: 13px;
-  border: 1px solid rgba(26, 23, 20, 0.09);
-  background: rgba(255, 252, 247, 0.94);
+  border: 1px solid rgb(29 29 31 / 0.09);
+  background: rgb(255 255 255 / 0.94);
   color: var(--ink);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.94) inset, 0 6px 16px rgba(70, 48, 24, 0.07), 0 1px 2px rgba(70, 48, 24, 0.04);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.94) inset, 0 6px 16px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
   touch-action: manipulation;
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
@@ -983,10 +966,10 @@ body:has(#toast):has(#snack) .printer {
 
 .landscape-btn:hover:not(:disabled) {
   background: #fff;
-  border-color: rgba(184, 90, 42, 0.3);
-  color: var(--accent-deep);
+  border-color: var(--control-outline-hover);
+  color: var(--ink);
   transform: translateY(-1px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.96) inset, 0 8px 20px rgba(70, 48, 24, 0.1), 0 2px 4px rgba(70, 48, 24, 0.05);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.96) inset, 0 8px 20px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.05);
 }
 
 .landscape-btn:active:not(:disabled) {
@@ -999,17 +982,17 @@ body:has(#toast):has(#snack) .printer {
   transform: none;
 }
 
-/* Active / toggled-on state — warm amber accent to show 2-up is live */
+/* Active / toggled-on state — ink selection to show 2-up is live */
 .landscape-btn.is-active {
-  background: rgba(184, 90, 42, 0.11);
-  border-color: rgba(184, 90, 42, 0.38);
-  color: var(--accent-deep);
-  box-shadow: 0 1px 0 rgba(255, 252, 247, 0.9) inset, 0 0 0 2.5px rgba(184, 90, 42, 0.14), 0 6px 16px rgba(70, 48, 24, 0.09);
+  background: var(--row-selected);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 0 0 2.5px rgb(29 29 31 / 0.14), 0 6px 16px rgb(0 0 0 / 0.09);
 }
 
 .landscape-btn.is-active:hover:not(:disabled) {
-  background: rgba(184, 90, 42, 0.16);
-  border-color: rgba(184, 90, 42, 0.52);
+  background: rgb(29 29 31 / 0.16);
+  border-color: rgb(29 29 31 / 0.52);
 }
 
 /* ── Landscape sheet card — wider than portrait ── */
@@ -1052,7 +1035,7 @@ body:has(#toast):has(#snack) .printer {
   left: 50%;
   width: 5px;
   border-radius: 99px;
-  background: rgba(26, 23, 20, 0.14);
+  background: rgb(29 29 31 / 0.14);
   transform: translateX(-50%);
 }
 
@@ -1062,19 +1045,19 @@ body:has(#toast):has(#snack) .printer {
   left: 50%;
   width: 10px;
   border-radius: 99px;
-  background: rgba(26, 23, 20, 0.62);
+  background: rgb(29 29 31 / 0.62);
   transform: translate3d(-50%, 0, 0);
   cursor: grab;
 }
 
 .sheet-bar:hover::before,
 .sheet-bar.holding::before {
-  background: rgba(26, 23, 20, 0.2);
+  background: rgb(29 29 31 / 0.2);
 }
 
 .sheet-bar:hover .sheet-thumb,
 .sheet-bar.holding .sheet-thumb {
-  background: rgba(26, 23, 20, 0.82);
+  background: rgb(29 29 31 / 0.82);
 }
 
 .sheet-bar.holding,
@@ -1095,7 +1078,7 @@ body:has(#toast):has(#snack) .printer {
   box-sizing: border-box;
   background: #fff;
   /* A hairline. Just enough for the sheet to sit apart from the desk. */
-  border: 1px solid rgba(26, 23, 20, 0.12);
+  border: 1px solid rgb(29 29 31 / 0.12);
   overflow: hidden;
 }
 
@@ -1105,11 +1088,11 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .sheet.is-selectable:hover {
-  border-color: rgba(184, 90, 42, 0.34);
+  border-color: rgb(29 29 31 / 0.34);
 }
 
 .sheet.is-selected {
-  border-color: rgba(184, 90, 42, 0.78);
+  border-color: rgb(29 29 31 / 0.78);
 }
 
 .sheet.is-selected::after {
@@ -1118,7 +1101,7 @@ body:has(#toast):has(#snack) .printer {
   inset: 0;
   pointer-events: none;
   z-index: 3;
-  box-shadow: inset 0 0 0 2px rgba(184, 90, 42, 0.86), inset 0 0 0 6px rgba(184, 90, 42, 0.11);
+  box-shadow: inset 0 0 0 2px rgb(29 29 31 / 0.86), inset 0 0 0 6px rgb(29 29 31 / 0.11);
   animation: select-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1153,7 +1136,7 @@ body:has(#toast):has(#snack) .printer {
   bottom: 6px;
   left: 50%;
   width: 1px;
-  background: rgba(26, 23, 20, 0.08);
+  background: rgb(29 29 31 / 0.08);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -1187,9 +1170,9 @@ body:has(#toast):has(#snack) .printer {
   gap: 9px;
   padding: 8px 14px 8px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(26, 23, 20, 0.08);
-  background: rgba(255, 252, 247, 0.94);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 28px rgba(70, 48, 24, 0.1);
+  border: 1px solid rgb(29 29 31 / 0.08);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 28px rgb(0 0 0 / 0.1);
   color: var(--ink);
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -1207,13 +1190,13 @@ body:has(#toast):has(#snack) .printer {
 .preview-wait .spin {
   width: 15px;
   height: 15px;
-  border-top-color: var(--accent-deep);
+  border-top-color: var(--signal-blue);
 }
 
 .preview-wait p {
   margin: 0;
   font-size: 0.82rem;
-  font-weight: 560;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
@@ -1228,7 +1211,7 @@ body:has(#toast):has(#snack) .printer {
   width: 50%;
   pointer-events: none;
   z-index: 3;
-  box-shadow: inset 0 0 0 2px rgba(184, 90, 42, 0.86), inset 0 0 0 6px rgba(184, 90, 42, 0.11);
+  box-shadow: inset 0 0 0 2px rgb(29 29 31 / 0.86), inset 0 0 0 6px rgb(29 29 31 / 0.11);
 }
 
 .sheet.is-picked-left::after { left: 0; }
@@ -1268,14 +1251,14 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .pair-slot:hover {
-  border-color: rgba(184, 90, 42, 0.42);
-  background: rgba(184, 90, 42, 0.03);
+  border-color: rgb(29 29 31 / 0.42);
+  background: rgb(29 29 31 / 0.03);
 }
 
 .pair-slot.is-selected {
-  border-color: rgba(184, 90, 42, 0.9);
-  background: rgba(184, 90, 42, 0.05);
-  box-shadow: 0 0 0 3px rgba(184, 90, 42, 0.15), 0 6px 18px rgba(70, 48, 24, 0.08);
+  border-color: rgb(29 29 31 / 0.9);
+  background: rgb(29 29 31 / 0.05);
+  box-shadow: 0 0 0 3px rgb(29 29 31 / 0.15), 0 6px 18px rgb(0 0 0 / 0.08);
 }
 
 .preview {
@@ -1316,7 +1299,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .fit input[type="range"]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
 
@@ -1324,7 +1307,7 @@ body:has(#toast):has(#snack) .printer {
   height: 4px;
   border: 0;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(26, 23, 20, 0.14) var(--fill));
+  background: linear-gradient(90deg, var(--ink) var(--fill), rgb(29 29 31 / 0.14) var(--fill));
 }
 
 .fit input[type="range"]::-webkit-slider-thumb {
@@ -1334,8 +1317,8 @@ body:has(#toast):has(#snack) .printer {
   margin-top: -9px;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 32%, #fff, #f3eee6);
-  box-shadow: 0 0 0 0.5px rgba(26, 23, 20, 0.18), 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(40, 28, 16, 0.16), 0 5px 12px rgba(40, 28, 16, 0.14);
+  background: radial-gradient(circle at 50% 32%, #fff, var(--sunken));
+  box-shadow: 0 0 0 0.5px rgb(29 29 31 / 0.18), 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgb(0 0 0 / 0.16), 0 5px 12px rgb(0 0 0 / 0.14);
   cursor: grab;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
@@ -1344,7 +1327,7 @@ body:has(#toast):has(#snack) .printer {
   height: 4px;
   border: 0;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(26, 23, 20, 0.14) var(--fill));
+  background: linear-gradient(90deg, var(--ink) var(--fill), rgb(29 29 31 / 0.14) var(--fill));
 }
 
 .fit input[type="range"]::-moz-range-progress {
@@ -1357,8 +1340,8 @@ body:has(#toast):has(#snack) .printer {
   height: 22px;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 32%, #fff, #f3eee6);
-  box-shadow: 0 0 0 0.5px rgba(26, 23, 20, 0.18), 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(40, 28, 16, 0.16), 0 5px 12px rgba(40, 28, 16, 0.14);
+  background: radial-gradient(circle at 50% 32%, #fff, var(--sunken));
+  box-shadow: 0 0 0 0.5px rgb(29 29 31 / 0.18), 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgb(0 0 0 / 0.16), 0 5px 12px rgb(0 0 0 / 0.14);
   cursor: grab;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
@@ -1367,7 +1350,7 @@ body:has(#toast):has(#snack) .printer {
 .fit input[type="range"]:active::-moz-range-thumb {
   cursor: grabbing;
   transform: scale(1.06);
-  box-shadow: 0 0 0 0.5px rgba(26, 23, 20, 0.22), 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 2px 4px rgba(40, 28, 16, 0.18), 0 8px 16px rgba(40, 28, 16, 0.16);
+  box-shadow: 0 0 0 0.5px rgb(29 29 31 / 0.22), 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 2px 4px rgb(0 0 0 / 0.18), 0 8px 16px rgb(0 0 0 / 0.16);
 }
 
 .fit-read {
@@ -1428,10 +1411,9 @@ body:has(#toast):has(#snack) .printer {
 
 .field>span:first-child,
 .field-head>span:first-child {
-  font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--ink-soft);
 }
 
@@ -1541,29 +1523,29 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .page-choice:hover {
-  background: rgba(26, 23, 20, 0.04);
+  background: rgb(29 29 31 / 0.04);
 }
 
 .page-choice:active {
-  background: rgba(26, 23, 20, 0.065);
+  background: rgb(29 29 31 / 0.065);
 }
 
 .page-mark {
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  border: 1.5px solid rgba(26, 23, 20, 0.26);
+  border: 1.5px solid rgb(29 29 31 / 0.26);
   display: grid;
   place-items: center;
   flex: none;
-  color: #fffaf7;
+  color: var(--text-on-ink);
   background: transparent;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .page-choice[aria-checked="true"] .page-mark {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 .page-mark svg {
@@ -1663,7 +1645,7 @@ body:has(#toast):has(#snack) .printer {
   font-variant-numeric: tabular-nums;
 }
 
-.copy-input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(184, 90, 42, 0.12); }
+.copy-input:focus-visible { border-color: var(--ink); box-shadow: 0 0 0 3px rgb(29 29 31 / 0.12); }
 .copy-input::-webkit-inner-spin-button, .copy-input::-webkit-outer-spin-button { margin: 0; }
 
 .step {
@@ -1696,12 +1678,12 @@ body:has(#toast):has(#snack) .printer {
 
 .stop-print {
   background: var(--bad);
-  box-shadow: 0 8px 18px rgba(142, 51, 40, 0.16);
+  box-shadow: 0 8px 18px rgb(217 45 32 / 0.16);
 }
 
-.stop-print:hover:not(:disabled) { background: #7c2c22; }
+.stop-print:hover:not(:disabled) { background: var(--signal-red-hover); }
 
-.stopping-print { background: rgba(26, 23, 20, 0.36); }
+.stopping-print { background: rgb(29 29 31 / 0.36); }
 
 .run-secondary {
   appearance: none;
@@ -1709,14 +1691,14 @@ body:has(#toast):has(#snack) .printer {
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(255, 252, 247, 0.76);
+  background: rgb(255 255 255 / 0.76);
   color: var(--ink);
   font-weight: 600;
   letter-spacing: -0.015em;
   transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
 }
 
-.run-secondary:hover:not(:disabled) { background: #fff; border-color: rgba(26, 23, 20, 0.22); }
+.run-secondary:hover:not(:disabled) { background: #fff; border-color: rgb(29 29 31 / 0.22); }
 .run-secondary:active:not(:disabled) { transform: scale(0.98); }
 .run-secondary:disabled { opacity: 0.45; cursor: default; }
 
@@ -1734,7 +1716,7 @@ body:has(#toast):has(#snack) .printer {
   padding: 0 16px;
   border-radius: 12px;
   background: var(--bad);
-  color: #fffaf7;
+  color: var(--text-on-ink);
   font-weight: 600;
 }
 
@@ -1757,7 +1739,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .remove:hover {
-  background: rgba(142, 51, 40, 0.08);
+  background: rgb(217 45 32 / 0.08);
   color: var(--bad);
 }
 
@@ -1779,7 +1761,7 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .restore:hover {
-  border-color: rgba(26, 23, 20, 0.2);
+  border-color: rgb(29 29 31 / 0.2);
   background: #fff;
 }
 
@@ -1800,13 +1782,13 @@ body:has(#toast):has(#snack) .printer {
   display: grid;
   place-items: center;
   padding: 28px 20px;
-  background: rgba(26, 23, 20, 0.32);
+  background: rgb(29 29 31 / 0.32);
   animation: veil-in 0.2s ease;
 }
 
 .processing {
   z-index: 40;
-  background: rgba(243, 239, 230, 0.8);
+  background: rgb(237 237 240 / 0.8);
 }
 
 .processing-card {
@@ -1818,18 +1800,17 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .processing-card p {
-  font-family: var(--serif);
   font-weight: 600;
   font-size: 1.5rem;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .spin {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1.5px solid rgba(26, 23, 20, 0.12);
+  border: 1.5px solid rgb(29 29 31 / 0.12);
   border-top-color: var(--ink);
   animation: spin 0.7s linear infinite;
 }
@@ -1838,16 +1819,15 @@ body:has(#toast):has(#snack) .printer {
   width: min(22rem, 100%);
   padding: 26px 24px 18px;
   border-radius: 22px;
-  background: #fffcf8;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 24px 60px rgba(40, 28, 16, 0.18), 0 2px 8px rgba(40, 28, 16, 0.06);
+  background: var(--surface);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 24px 60px rgb(0 0 0 / 0.18), 0 2px 8px rgb(0 0 0 / 0.06);
   animation: ask-in 0.32s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .ask h2 {
-  font-family: var(--serif);
   font-weight: 600;
-  font-size: 1.55rem;
-  line-height: 1.15;
+  font-size: 1.5rem;
+  line-height: 1.25;
   letter-spacing: -0.03em;
 }
 
@@ -1880,7 +1860,7 @@ body:has(#toast):has(#snack) .printer {
 
 .ask-no:hover {
   color: var(--ink);
-  background: rgba(26, 23, 20, 0.04);
+  background: rgb(29 29 31 / 0.04);
 }
 
 .ask-yes {
@@ -1890,14 +1870,14 @@ body:has(#toast):has(#snack) .printer {
   padding: 0 16px;
   border-radius: 12px;
   background: var(--bad);
-  color: #fffaf7;
+  color: var(--text-on-ink);
   font-weight: 600;
   letter-spacing: -0.015em;
-  box-shadow: 0 8px 18px rgba(142, 51, 40, 0.2);
+  box-shadow: 0 8px 18px rgb(217 45 32 / 0.2);
 }
 
 .ask-yes:hover {
-  background: #7c2c22;
+  background: var(--signal-red-hover);
 }
 
 .ask-yes:disabled,
@@ -1934,8 +1914,8 @@ body:has(#toast):has(#snack) .printer {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #f0c7b4;
-  font-weight: 650;
+  color: var(--signal-red-border);
+  font-weight: 600;
   letter-spacing: -0.015em;
   padding: 4px 6px;
   border-radius: 8px;
@@ -1963,7 +1943,7 @@ body:has(#toast):has(#snack) .printer {
   letter-spacing: -0.016em;
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 1px 0 rgba(255, 252, 247, 0.16) inset, 0 18px 40px rgba(26, 23, 20, 0.28);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.16) inset, 0 18px 40px rgb(29 29 31 / 0.28);
   animation: toast-in 0.28s cubic-bezier(0.22, 0.8, 0.24, 1);
   pointer-events: none;
 }
@@ -2020,7 +2000,7 @@ body:has(#toast) .snack {
 }
 
 .notice-ok:hover {
-  background: #2a241f;
+  background: var(--ink-hover);
 }
 
 .notice-ok:active {
@@ -2148,18 +2128,18 @@ body:has(#toast) .snack {
 
 @keyframes born-glow {
   0% {
-    box-shadow: inset 0 0 0 0 rgba(31, 107, 69, 0);
+    box-shadow: inset 0 0 0 0 rgb(48 179 92 / 0);
     background: transparent;
   }
 
   12%,
   78% {
-    box-shadow: inset 0 0 0 1.5px rgba(20, 110, 64, 0.95), inset 0 0 22px rgba(31, 107, 69, 0.22);
-    background: rgba(31, 107, 69, 0.08);
+    box-shadow: inset 0 0 0 1.5px rgb(48 179 92 / 0.95), inset 0 0 22px rgb(48 179 92 / 0.22);
+    background: rgb(48 179 92 / 0.08);
   }
 
   100% {
-    box-shadow: inset 0 0 0 0 rgba(31, 107, 69, 0);
+    box-shadow: inset 0 0 0 0 rgb(48 179 92 / 0);
     background: transparent;
   }
 }
@@ -2167,20 +2147,20 @@ body:has(#toast) .snack {
 @keyframes name-glow {
   0% {
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px rgba(26, 23, 20, 0.12);
+    box-shadow: inset 0 0 0 1px rgb(29 29 31 / 0.12);
     text-shadow: none;
   }
 
   12%,
   78% {
-    color: #0e6a3a;
-    box-shadow: 0 0 0 1.5px rgba(20, 110, 64, 1), 0 0 16px rgba(31, 107, 69, 0.5);
-    text-shadow: 0 0 12px rgba(31, 107, 69, 0.35);
+    color: var(--signal-green-text);
+    box-shadow: 0 0 0 1.5px rgb(48 179 92 / 1), 0 0 16px rgb(48 179 92 / 0.5);
+    text-shadow: 0 0 12px rgb(48 179 92 / 0.35);
   }
 
   100% {
     color: var(--ink);
-    box-shadow: inset 0 0 0 0 rgba(31, 107, 69, 0);
+    box-shadow: inset 0 0 0 0 rgb(48 179 92 / 0);
     text-shadow: none;
   }
 }

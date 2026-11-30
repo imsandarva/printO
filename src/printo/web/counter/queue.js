@@ -63,8 +63,7 @@ function header(node, model, open) {
   });
   button.append(chevron(), title(node));
   const aside = el("span", { class: "fold-aside" });
-  if (node.waiting) aside.append(el("i", { class: "wait-dot", attrs: { "aria-hidden": "true" } }));
-  aside.append(el("span", { class: "fold-count", text: String(node.total) }));
+  aside.append(el("span", { class: "fold-count", text: itemLabel(node.total) }));
   button.append(aside);
   return button;
 }
@@ -76,8 +75,12 @@ function title(node) {
   return row;
 }
 
+function itemLabel(n) {
+  return n === 1 ? "1 item" : n + " items";
+}
+
 function spoken(node) {
-  const files = node.total === 1 ? "1 file" : node.total + " files";
+  const files = itemLabel(node.total);
   const waiting = node.waiting === 0 ? "" : node.waiting === 1 ? ", 1 still waiting" : ", " + node.waiting + " still waiting";
   return node.spoken + ", " + files + waiting;
 }
