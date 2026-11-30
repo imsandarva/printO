@@ -9,12 +9,29 @@ wifi_iface() {
   nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi" { print $1; exit }'
 }
 
+# iw dev prints "wiphy 1". The phy name is phy1; "iw phy 1" does not exist.
+phy_name() {
+  local raw="$1"
+  [[ -n "$raw" ]] || return 1
+  case "$raw" in phy*) printf '%s\n' "$raw" ;; *) printf 'phy%s\n' "$raw" ;; esac
+}
+
+# AP/VLAN is not AP. Only a line whose mode is exactly AP counts.
+phy_info_has_ap() {
+  awk '
+    /Supported interface modes/ { modes = 1; next }
+    modes && /^[^ \t]/ { exit }
+    modes && $1 == "*" && $2 == "AP" { found = 1; exit }
+    END { exit found ? 0 : 1 }
+  '
+}
+
 wifi_supports_ap() {
-  local iface="$1" phy
+  local iface="$1" raw phy
   command -v iw >/dev/null || return 0
-  phy="$(iw dev "$iface" info 2>/dev/null | awk '$1=="wiphy"{print $2}')"
-  [[ -n "$phy" ]] || return 1
-  iw phy "$phy" info 2>/dev/null | grep -qE '^\s+\* AP'
+  raw="$(iw dev "$iface" info 2>/dev/null | awk '$1=="wiphy"{print $2; exit}')"
+  phy="$(phy_name "$raw")" || return 1
+  iw phy "$phy" info 2>/dev/null | phy_info_has_ap
 }
 
 apply_hotspot_profile() {
