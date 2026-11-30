@@ -68,23 +68,44 @@ shop_address() {
   printf '%s\n' "10.42.0.1"
 }
 
-# An older shop answered every website with this computer, so a phone would try to open a page by itself.
-# That is gone. A leftover of it would still make the phone ask to sign in, so it comes off before the hotspot starts.
-clear_old_portal() {
-  local conf="/etc/NetworkManager/dnsmasq-shared.d/printo.conf"
-  OLD_PORTAL=0
-  if [[ -f "$conf" ]] && ! sudo -n rm -f "$conf" 2>/dev/null; then OLD_PORTAL=1; fi
+_LEGACY_DNS="/etc/NetworkManager/dnsmasq-shared.d/printo.conf"
+_CONNECTIVITY_DNS="/etc/NetworkManager/dnsmasq-shared.d/printo-connectivity.conf"
+_DNSMASQ_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/deploy/dnsmasq-connectivity.conf"
+
+# An older shop hijacked every website and opened a sign-in page. Remove leftovers from that era.
+remove_legacy_portal() {
+  if [[ -f "$_LEGACY_DNS" ]] && ! sudo -n rm -f "$_LEGACY_DNS" 2>/dev/null; then OLD_PORTAL=1; fi
+  sudo -n nft delete table ip printo >/dev/null 2>&1 || true
+}
+
+teardown_connectivity() {
+  remove_legacy_portal
+  sudo -n rm -f "$_CONNECTIVITY_DNS" >/dev/null 2>&1 || true
   if [[ -n "${IFACE:-}" && -n "${PORT:-}" ]]; then
     sudo -n iptables -t nat -D PREROUTING -i "$IFACE" -p tcp --dport 80 -j REDIRECT --to-ports "$PORT" >/dev/null 2>&1 || true
   fi
-  sudo -n nft delete table ip printo >/dev/null 2>&1 || true
+}
+
+install_connectivity_dns() {
+  CONNECTIVITY_WARN=0
+  remove_legacy_portal
+  [[ -f "$_DNSMASQ_SRC" ]] || { CONNECTIVITY_WARN=1; return; }
+  if ! sudo -n install -m 644 "$_DNSMASQ_SRC" "$_CONNECTIVITY_DNS" 2>/dev/null; then CONNECTIVITY_WARN=1; fi
+}
+
+redirect_probe_port() {
+  [[ -n "${IFACE:-}" && -n "${PORT:-}" && "$PORT" != "80" ]] || return 0
+  if ! sudo -n iptables -t nat -C PREROUTING -i "$IFACE" -p tcp --dport 80 -j REDIRECT --to-ports "$PORT" >/dev/null 2>&1; then
+    sudo -n iptables -t nat -A PREROUTING -i "$IFACE" -p tcp --dport 80 -j REDIRECT --to-ports "$PORT" >/dev/null 2>&1 || CONNECTIVITY_WARN=1
+  fi
 }
 
 bring_hotspot() {
   command -v nmcli >/dev/null || { printf '%s\n' "This computer can't share a wifi hotspot."; exit 1; }
   IFACE="$(wifi_iface)"
   [[ -n "$IFACE" ]] || { printf '%s\n' "This computer doesn't have a wifi device that can be a hotspot."; exit 1; }
-  clear_old_portal
+  teardown_connectivity
+  install_connectivity_dns
   nmcli radio wifi on >/dev/null
   remember_previous
   if have_hotspot; then
@@ -97,11 +118,12 @@ bring_hotspot() {
     nmcli connection modify printO ipv6.method disabled connection.autoconnect no ipv4.addresses 10.42.0.1/24
   fi
   nmcli connection up printO >/dev/null
+  redirect_probe_port
   HOT=1
 }
 
 close_hotspot() {
-  clear_old_portal
+  teardown_connectivity
   nmcli connection down printO >/dev/null 2>&1 || true
   if [[ -n "${PREVIOUS:-}" ]]; then sleep 0.4; nmcli connection up "$PREVIOUS" >/dev/null 2>&1 || true; fi
 }

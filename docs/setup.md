@@ -38,6 +38,8 @@ That opens the same counter the shopkeeper would see, with the real files alread
 
 The wifi name and password are saved in `data/wifi` the first time (`Sandipa Stationery Print Service` / `12345678` until you change them). WPA needs at least 8 characters for the password. They are shown when the shop starts. Write them where customers can see them too. The address of the page is saved there as well, once the shop has started.
 
+`start-shop` may ask for your password once so it can install `deploy/dnsmasq-connectivity.conf` and send port-80 connectivity checks to printO. If that step fails, phones may still say there is no internet; ask customers to stay on the shop wifi and open the printed address.
+
 `.venv/bin/printo` still starts the server alone, without touching wifi.
 
 Files, the database, the LibreOffice profile, and the log live in `./data` (or `PRINTO_DATA_DIR`). The log rotates at about 1 MB, three old files kept.

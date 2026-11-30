@@ -48,7 +48,7 @@ The process listens on the shop network so phones can upload. Admin routes answe
 
 ## How a customer opens the page
 
-The shop computer is the hotspot. It does not answer for other websites, and joining the wifi does not open a page on the phone. `scripts/start-shop` prints a code in that window, with the address under it, usually `http://10.42.0.1:8088/`. The customer joins the wifi, then scans the code or types the address. The phone's own browser opens the send page.
+The shop computer is the hotspot. It does not answer for other websites, and joining the wifi does not open a page on the phone. When the shop starts, a small dnsmasq list sends only the phone's connectivity-check hostnames to this computer, printO answers those HTTP probes (including on port 80 via a redirect to the real shop port), and iPhones are less likely to drop the wifi; Android may still ask once to stay connected because HTTPS checks cannot be faked offline. `scripts/start-shop` prints a code in that window, with the address under it, usually `http://10.42.0.1:8088/`. The customer joins the wifi, then scans the code or types the address. The phone's own browser opens the send page.
 
 The code is drawn in black on white, two rows to a character, so a dark window can still be scanned and the squares stay about square. High error correction is used, because a photo of a screen loses a few squares. If the window is too narrow to draw it, the address is still printed. The wifi name and password are in that same window.
 

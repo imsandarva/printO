@@ -21,6 +21,7 @@ GUIDE=""
 SSID=""
 PASS=""
 OLD_PORTAL=0
+CONNECTIVITY_WARN=0
 
 finish() {
   # A command substitution is a subshell, and it must not turn the wifi off while the shop is up.
@@ -87,6 +88,9 @@ printf '%s\n' "Wifi: ${SSID}"
 printf '%s\n' "Password: ${PASS}"
 if [[ "$OLD_PORTAL" == 1 ]]; then
   printf '%s\n' "A phone may still ask to sign in after joining the wifi. Dismiss that, then use the address below."
+fi
+if [[ "$CONNECTIVITY_WARN" == 1 ]]; then
+  printf '%s\n' "This computer could not finish the wifi setup that helps phones stay connected. If a phone says there is no internet, ask the customer to stay on this wifi anyway."
 fi
 show_page "$URL"
 

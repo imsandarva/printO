@@ -19,10 +19,10 @@ def test_phone_sees_the_send_page_and_not_the_counter(tmp_path):
         assert phone.get("/c/../common.css").status_code == 404
         assert "open your browser" not in page.text
         probe = phone.get("/hotspot-detect.html", follow_redirects=False)
-        assert probe.status_code == 404 and probe.headers.get("location") is None
-        assert "isn't available" in probe.json()["message"]
+        assert probe.status_code == 200 and "Success" in probe.text
         again = phone.get("/generate_204", follow_redirects=False)
-        assert again.status_code == 404 and again.headers.get("location") is None
+        assert again.status_code == 204 and again.content == b""
+        assert phone.get("/gen_204", follow_redirects=False).status_code == 204
         for path in ("/admin", "/admin/", "/admin/c/counter.js", "/admin/jobs"):
             denied = phone.get(path)
             assert denied.status_code == 404 and "isn't available" in denied.json()["message"]

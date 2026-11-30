@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 from printo.errors import UserError
-from printo.http import admin, customer, pages
+from printo.http import admin, customer, pages, probes
 from printo.http.guard import blocked
 from printo.http.respond import fail
 from printo.messages import hidden, try_again, unexpected, validation
@@ -34,6 +34,7 @@ def create_app(ctx: Context) -> FastAPI:
     app.add_exception_handler(RequestValidationError, _bad_request)
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(Exception, _unexpected)
+    app.include_router(probes.router)
     app.include_router(customer.router)
     app.include_router(admin.router)
     # /admin the page lives here, so this comes after the admin API.
