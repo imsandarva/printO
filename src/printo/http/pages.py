@@ -82,12 +82,12 @@ def counter_asset(name: str) -> FileResponse:
 
 def _customer_html(boot: dict) -> str:
     copy = boot["copy"]
-    link = copy["connected_named"].replace("{name}", boot["name"]) if boot["name"] else copy["connected_shop"]
+    brand = boot["name"] or "Sandipa Stationery Print Service"
     raw = (_ROOT / "customer" / "index.html").read_text(encoding="utf-8")
     # Keep the boot JSON from being able to close the script tag.
     payload = json.dumps(boot, ensure_ascii=False).replace("<", "\\u003c")
     for key, value in {
-        "__LINK__": escape(link),
+        "__BRAND__": escape(brand),
         "__HEADING__": escape(copy["heading"]),
         "__SUPPORT__": escape(copy["support"]),
         "__CHOOSE__": escape(copy["choose"]),

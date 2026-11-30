@@ -4,7 +4,7 @@
 
 The customer joins the shop wifi. The name and password are in the window where the shop was started, and in `data/wifi` (created the first time the shop starts). They scan the code in that window, or type the address under it, usually `http://10.42.0.1:8088/`. The page opens in the phone's own browser.
 
-They choose their files or take a photo, check them, and send them. The page confirms when the shop computer has them. Printing still happens here.
+They choose their files or take a photo, check them, and send them. On a phone, **Choose files** asks whether to open documents or the photo gallery so the camera shortcut stays on **Take a photo** only. The page confirms when the shop computer has them. Printing still happens here.
 
 On this computer the counter is already open. `scripts/start-shop` opened it, and that same window is the shop: leave it open, and type off to close the shop. If the counter window was closed, `scripts/open-counter` opens it again. Files that arrived while it was closed are already there, under their own names. They choose pages, how many copies, and how large it sits on the page, then press Print. The page is shown in grey because the printer is black and white.
 

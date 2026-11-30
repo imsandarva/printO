@@ -322,6 +322,8 @@ main { flex: 1; min-height: 0; overflow: auto; padding-bottom: 8px; }
 .ask p { margin-top: 8px; color: var(--ink-soft); font-size: 0.95rem; }
 .ask .primary { margin-top: 18px; }
 .ask-cancel { display: block; width: 100%; margin-top: 4px; padding: 12px 0; text-align: center; }
+.pick-ask .pick { display: block; width: 100%; margin-top: 10px; padding: 15px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--well); font-weight: 600; text-align: left; }
+.pick-ask .pick:active { background: #e4e1dc; }
 
 .viewer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: #e8e4de; color: var(--ink); }
 .viewer.photo { background: #12110f; color: #f7f5f2; }

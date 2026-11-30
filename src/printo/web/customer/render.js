@@ -8,8 +8,6 @@ import { counts, meterOf } from "./session.js";
 export function createView(handlers) {
   const nodes = {
     page: document.querySelector(".page"),
-    link: document.getElementById("link"),
-    linkText: document.getElementById("link-text"),
     banner: document.getElementById("banner"),
     main: document.getElementById("main"),
     empty: document.getElementById("empty"),
@@ -80,8 +78,6 @@ function prepare(nodes, copy) {
 function renderChrome(nodes, session) {
   const copy = session.copy;
   const tally = counts(session);
-  nodes.linkText.textContent = session.online ? (session.shopName ? fill(copy.connected_named, { name: session.shopName }) : copy.connected_shop) : copy.offline_short;
-  nodes.link.classList.toggle("offline", !session.online);
   nodes.banner.hidden = session.online;
   if (!session.online) nodes.banner.textContent = copy.offline;
   const phase = session.phase;

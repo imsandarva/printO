@@ -10,7 +10,10 @@ def test_phone_sees_the_send_page_and_not_the_counter(tmp_path):
         assert "/admin" not in page.text
         assert "What would you like to print?" in page.text
         assert "Choose files" in page.text
-        assert "Sandipa Stationery" in page.text
+        assert "Sandipa Stationery Print Service" in page.text
+        assert 'id="link"' not in page.text
+        assert 'id="doc-picker"' in page.text
+        assert 'id="gallery-picker"' in page.text
         assert "capture=\"environment\"" in page.text
         assert phone.get("/c/customer.js").status_code == 200
         assert phone.get("/c/transfer.js").status_code == 200

@@ -8,13 +8,14 @@ import { assess } from "./sniff.js";
 import { requestThumb } from "./thumbs.js";
 import { uploadPool } from "./transfer.js";
 import { openViewer } from "./viewer.js";
+import { mountPickers, openFileChoice, openCamera } from "./pickers.js";
 
 const boot = JSON.parse(document.getElementById("boot").textContent);
 const session = createSession(boot);
 const view = createView({
-  onChoose: () => openPicker(),
-  onCamera: () => openCamera(),
-  onAdd: () => openPicker(),
+  onChoose: () => pickFiles(),
+  onCamera: () => snap(),
+  onAdd: () => pickFiles(),
   onClear: () => askClear(),
   onUndo: () => undo(),
   onSend: () => transmit(sendable(session)),
@@ -27,10 +28,7 @@ const view = createView({
 bootPage();
 
 function bootPage() {
-  const picker = document.getElementById("picker");
-  picker.addEventListener("change", () => { const files = picker.files; if (files && files.length) take(files); picker.value = ""; });
-  const camera = document.getElementById("camera-picker");
-  camera.addEventListener("change", () => { const files = camera.files; if (files && files.length) take(files); camera.value = ""; });
+  mountPickers(take);
   watchDrop();
   window.addEventListener("beforeunload", (event) => { if (!session.sending) return; event.preventDefault(); event.returnValue = ""; });
   view.prepare(session.copy);
@@ -39,14 +37,14 @@ function bootPage() {
   watchShop((online, name) => { session.online = online; if (online && name) session.shopName = name; view.paint(session); });
 }
 
-function openPicker() {
+function pickFiles() {
   if (session.sending) return;
-  document.getElementById("picker").click();
+  openFileChoice(session.copy);
 }
 
-function openCamera() {
+function snap() {
   if (session.sending) return;
-  document.getElementById("camera-picker").click();
+  openCamera();
 }
 
 let chain = Promise.resolve();
