@@ -107,9 +107,18 @@ function openByDefault(kind, key, now) {
 
 function foldId(kind, key) { return kind[0] + ":" + key; }
 
-export function revealToday(folds, now) {
+export function todayFoldIds(now = new Date()) {
   const today = slotOf(now.toISOString(), now);
-  for (const id of [foldId("year", today.y), foldId("month", today.m), foldId("day", today.d)]) {
+  return [foldId("year", today.y), foldId("month", today.m), foldId("day", today.d)];
+}
+
+export function todayNeedsReveal(folds, now = new Date()) {
+  const today = slotOf(now.toISOString(), now);
+  return !isOpen("year", today.y, folds, now) || !isOpen("month", today.m, folds, now) || !isOpen("day", today.d, folds, now);
+}
+
+export function revealToday(folds, now) {
+  for (const id of todayFoldIds(now)) {
     folds.shut.delete(id);
     folds.forced.add(id);
   }

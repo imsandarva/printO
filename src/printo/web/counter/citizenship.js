@@ -1,10 +1,12 @@
-/* Citizenship: two files become one sheet. The motion here is the whole interaction. */
+/* Citizenship: two files become one sheet. Row motion and the pairing bar live here. */
 
 import { el } from "./dom.js";
 
-const TYPE_MS = 34;
-const GLOW_MS = 2000;
+export const ROW_ARRIVE_MS = 300;
+export const FOLD_OPEN_MS = 250;
 const PAIR_NAME = /^Citizenship_\d+\.pdf$/;
+
+let bornChain = Promise.resolve();
 
 export function isPairName(name) {
   return PAIR_NAME.test(name || "");
@@ -60,37 +62,36 @@ export function holdProcessing(paint) {
   };
 }
 
-// Types the name, then lets the row glow. Returns a way to stop it if the file goes away.
-export function playName(born, draw, done) {
+function motionOk() {
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// New Citizenship rows wait in line so two made back to back never stack.
+export function queueBorn(run) {
+  bornChain = bornChain.then(run, run);
+  return bornChain;
+}
+
+// The new row opens at full height with its final name, then selection rests on it.
+export function playBorn(born, paint, done) {
   let timer = 0;
   let stopped = false;
-  const stop = () => { stopped = true; window.clearTimeout(timer); };
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) {
-    born.shown = born.name;
-    born.glow = true;
-    born.glowAt = performance.now();
-    draw();
-    timer = window.setTimeout(() => { if (!stopped) done(); }, GLOW_MS);
-    return stop;
-  }
-  let index = 0;
-  const type = () => {
-    if (stopped) return;
-    index += 1;
-    born.shown = born.name.slice(0, index);
-    draw();
-    if (index < born.name.length) timer = window.setTimeout(type, TYPE_MS + (index % 5 === 0 ? 24 : 0));
-    else timer = window.setTimeout(glow, 180);
+  const wait = Math.max(0, Number(born.delay) || 0);
+  born.arriving = motionOk();
+  paint();
+  const stop = () => {
+    stopped = true;
+    window.clearTimeout(timer);
+    if (born.arriving) { born.arriving = false; born.delay = 0; paint(); }
   };
-  const glow = () => {
+  if (!born.arriving) { window.setTimeout(() => { if (!stopped) done(); }, 0); return stop; }
+  timer = window.setTimeout(() => {
     if (stopped) return;
-    born.glow = true;
-    born.glowAt = performance.now();
-    draw();
-    timer = window.setTimeout(() => { if (!stopped) done(); }, GLOW_MS);
-  };
-  timer = window.setTimeout(type, 320);
+    born.arriving = false;
+    born.delay = 0;
+    paint();
+    window.setTimeout(() => { if (!stopped) done(); }, 0);
+  }, wait + ROW_ARRIVE_MS);
   return stop;
 }
 

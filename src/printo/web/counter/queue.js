@@ -2,7 +2,8 @@
 
 import { arrange, isOpen, whenLabel } from "./dates.js";
 import { el } from "./dom.js";
-import { checkIcon } from "./icons.js";
+import { checkIcon, idCardIcon } from "./icons.js";
+import { isPairName } from "./citizenship.js";
 
 export function paintQueue(root, model) {
   if (!root) return;
@@ -15,6 +16,7 @@ export function paintQueue(root, model) {
   if (!focusId) return;
   const next = root.querySelector('[data-fold="' + CSS.escape(focusId) + '"]');
   if (next) next.focus();
+  if (model.pulseFolds?.size) pulseFoldCounts(root, model.pulseFolds);
 }
 
 export function setOpen(root, id, open) {
@@ -27,6 +29,34 @@ export function setOpen(root, id, open) {
   if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
   if (clip) clip.inert = !open;
   return true;
+}
+
+export function snapBornCard(born) {
+  if (!born) return false;
+  const card = document.querySelector('[data-born="' + CSS.escape(born.id) + '"]');
+  if (!card || !born.arriving) return false;
+  born.arriving = false;
+  born.delay = 0;
+  card.classList.remove("arriving");
+  card.style.removeProperty("--row-delay");
+  card.style.maxHeight = "";
+  card.style.paddingTop = "";
+  card.style.paddingBottom = "";
+  card.style.animation = "none";
+  const num = card.querySelector(".num");
+  if (num) { num.style.animation = "none"; num.style.opacity = ""; num.style.transform = ""; }
+  return true;
+}
+
+export function pulseFoldCounts(root, ids) {
+  if (!root || !ids?.size) return;
+  for (const id of ids) {
+    const node = root.querySelector('[data-node="' + CSS.escape(id) + '"] .fold-count');
+    if (!node) continue;
+    node.classList.remove("shift");
+    void node.offsetWidth;
+    node.classList.add("shift");
+  }
 }
 
 function section(node, model, now) {
@@ -89,11 +119,12 @@ function card(job, model, now) {
   const picking = Boolean(model.picking);
   const picks = model.picks;
   const born = model.born && model.born.id === job.id ? model.born : null;
+  const pair = isPairName(job.name);
   const place = model.order ? model.order.get(job.id) || 0 : 0;
   const on = picking ? Boolean(picks && picks.has(job.id)) : job.id === model.selected;
   const classes = [
-    "card", picking ? "picking" : "", on ? "on" : "", born ? "born" : "",
-    born && !born.painted ? "arrive" : "", born && born.glow ? "glow" : "",
+    "card", picking ? "picking" : "", on ? "on" : "",
+    born && born.arriving ? "arriving" : "",
     !born && !picking && model.fresh(job.id) ? "fresh" : "",
   ].filter(Boolean).join(" ");
   const button = el("button", {
@@ -101,45 +132,23 @@ function card(job, model, now) {
     attrs: { "aria-pressed": on ? "true" : "false" },
     on: { click: () => model.onSelect(job.id) },
   });
-  if (born) button.dataset.born = job.id;
+  if (born) {
+    button.dataset.born = job.id;
+    if (born.arriving && born.delay) button.style.setProperty("--row-delay", born.delay + "ms");
+  }
   if (place === 1) button.setAttribute("aria-label", (job.name || "File") + ", top");
   if (place === 2) button.setAttribute("aria-label", (job.name || "File") + ", below");
   const body = el("div", { class: "card-body" });
   const top = el("div", { class: "card-top" });
-  const name = born ? born.shown : (job.name || "Untitled");
-  const num = el("span", { class: born && !born.glow ? "num writing" : "num", text: name, attrs: { title: born ? born.name : (job.name || "") } });
-  if (born && !born.glow) num.append(caret());
-  top.append(num, el("span", { class: "when", text: whenLabel(job.created_at, now) }));
+  const name = job.name || "Untitled";
+  const labelRow = el("span", { class: "num", attrs: { title: name } });
+  if (pair) labelRow.append(idCardIcon());
+  labelRow.append(document.createTextNode(name));
+  top.append(labelRow, el("span", { class: "when", text: whenLabel(job.created_at, now) }));
   body.append(top);
   if (picking) button.append(tick(on, place));
   button.append(body);
-  if (born && born.glow && born.glowAt) holdGlow(button, born.glowAt);
   return button;
-}
-
-export function writeBorn(born) {
-  if (!born) return false;
-  const card = document.querySelector('[data-born="' + CSS.escape(born.id) + '"]');
-  if (!card) return false;
-  card.classList.toggle("glow", Boolean(born.glow));
-  const num = card.querySelector(".num");
-  if (!num) return false;
-  num.classList.toggle("writing", !born.glow);
-  num.replaceChildren(document.createTextNode(born.shown));
-  if (!born.glow && born.shown.length < born.name.length) num.append(caret());
-  if (born.glow && born.glowAt) holdGlow(card, born.glowAt);
-  return true;
-}
-
-function holdGlow(card, at) {
-  const delay = -(performance.now() - at) + "ms";
-  card.style.animationDelay = delay;
-  const num = card.querySelector(".num");
-  if (num) num.style.animationDelay = delay;
-}
-
-function caret() {
-  return el("span", { class: "caret", attrs: { "aria-hidden": "true" } });
 }
 
 function tick(on, place) {

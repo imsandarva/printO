@@ -1,15 +1,15 @@
 /* The counter. The live stream is only a nudge; the job list is what we show.
    The preview is grey because this printer is black and white. */
 
-import { holdProcessing, isPairName, paintBar, paintProcessing, playName } from "./citizenship.js";
-import { revealToday } from "./dates.js";
+import { FOLD_OPEN_MS, holdProcessing, isPairName, paintBar, paintProcessing, playBorn, queueBorn } from "./citizenship.js";
+import { revealToday, todayFoldIds, todayNeedsReveal } from "./dates.js";
 import { el } from "./dom.js";
 import { clampFit } from "./fit.js";
 import { trashIcon } from "./icons.js";
 import { clampPage, pageNumbers, paintPages, readPages, writePages } from "./pages.js";
 import { watchPaste } from "./paste.js";
-import { paintQueue, setOpen, writeBorn } from "./queue.js";
-import { adoptPreview, closeSheets, focusSheets, pulseRotateButton, rotateSheetsInPlace, setLandscapeMode, showSheets, updateSheetsState } from "./sheets.js";
+import { paintQueue, setOpen, snapBornCard } from "./queue.js";
+import { adoptPreview, closeSheets, fadePaperOut, focusSheets, pulseRotateButton, rotateSheetsInPlace, setLandscapeMode, showSheets, updateSheetsState } from "./sheets.js";
 import { paintAsk, paintBin } from "./trash.js";
 
 const DEFAULT_COPY_LIMIT = 100;
@@ -31,6 +31,9 @@ const state = {
   awaitingPair: false,
   pairSeen: new Set(),
   born: null,
+  pulseFolds: null,
+  citizenshipSources: null,
+  deferPreviewUntil: 0,
   printer: null,
   printerLost: false,
   offline: false,
@@ -147,12 +150,12 @@ function dropLocal(id) {
   ensureSelection();
 }
 
-let stopName = () => {};
+let stopBorn = () => {};
 
 function forget(id) {
   delete state.drafts[id];
   state.fresh.delete(id);
-  if (state.born && state.born.id === id) { stopName(); state.born = null; }
+  if (state.born && state.born.id === id) { snapBorn(); state.born = null; }
   if (state.selected === id) { state.selected = null; resetPaper(); }
 }
 
@@ -165,7 +168,15 @@ function ensureSelection() {
   resetPaper();
 }
 
+function snapBorn() {
+  stopBorn();
+  if (!state.born) return;
+  snapBornCard(state.born);
+  state.born.arriving = false;
+}
+
 function select(id) {
+  if (state.born && state.born.id !== id) snapBorn();
   if (state.view === "files" && state.pairing) {
     const index = state.pair.indexOf(id);
     if (index < 0 && state.pair.length >= 2) return;
@@ -192,7 +203,7 @@ function select(id) {
 
 function listed() {
   const jobs = state.view === "trash" ? state.trash : state.jobs;
-  // Hold the new sheet back until its name can be written in, instead of popping in finished.
+  // Hold the new sheet back until it is ready to reveal, instead of popping in unfinished.
   if (state.view === "trash" || !state.awaitingPair) return jobs;
   return jobs.filter((job) => state.pairSeen.has(job.id) || !isPairName(job.name));
 }
@@ -270,11 +281,14 @@ function renderQueue() {
     picks: trash ? state.picks : new Set(state.pair),
     order: !trash && state.pairing ? new Map(state.pair.map((id, index) => [id, index + 1])) : null,
     born: trash ? null : state.born,
+    pulseFolds: trash ? null : state.pulseFolds,
     waiting: !trash,
   });
+  state.pulseFolds = null;
 }
 
 function toggleFold(id, open, trash) {
+  snapBorn();
   const folds = trash ? state.trashFolds : state.folds;
   const next = !open;
   if (next) { folds.forced.add(id); folds.shut.delete(id); }
@@ -334,6 +348,11 @@ function renderIntro() {
 
 function renderPaper() {
   const slot = document.getElementById("paper");
+  if (state.deferPreviewUntil && performance.now() < state.deferPreviewUntil) {
+    window.setTimeout(renderPaper, Math.max(0, state.deferPreviewUntil - performance.now()));
+    return;
+  }
+  state.deferPreviewUntil = 0;
   if (state.view === "trash" && state.picking) {
     if (slot.dataset.key !== "off") { closeSheets(); slot.dataset.key = "off"; slot.hidden = true; slot.replaceChildren(); }
     return;
@@ -389,11 +408,14 @@ function previewCopy(job, preview) {
   const pages = previewPages(job);
   if (state.view === "trash") return { caption: "", fail, pages, canRotate: false, pageCount: job.page_count || 1, preview: preview || null };
   const draft = draftOf(job);
+  const sources = state.citizenshipSources?.jobId === job.id ? state.citizenshipSources.ids : null;
+  if (sources) state.citizenshipSources = null;
   return {
     caption: "This is how the page will look.",
     fail,
     pageCount: job.page_count || 1,
     preview: preview || null,
+    citizenshipSources: sources,
     fit: draft.fit,
     onFit: (fit) => rememberFit(job.id, fit),
     pages,
@@ -1089,31 +1111,45 @@ async function finishPairing() {
     render();
     return;
   }
-  revealPair(body.job);
+  queueBorn(() => revealPair(body.job, ids));
 }
 
-function revealPair(job) {
-  stopName();
+async function revealPair(job, sources) {
+  snapBorn();
   const seen = state.seen.has(job.id);
+  const now = new Date();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const foldWait = !reduced && todayNeedsReveal(state.folds, now) ? FOLD_OPEN_MS : 0;
   state.pairing = false;
   state.pair = [];
   state.awaitingPair = false;
   state.working = "";
   state.note = "";
-  state.born = { id: job.id, name: job.name || "Citizenship_1.pdf", shown: "", glow: false, painted: false, glowAt: 0 };
   state.selected = job.id;
+  state.pulseFolds = new Set(todayFoldIds(now));
+  state.citizenshipSources = { jobId: job.id, ids: Array.isArray(sources) ? sources.slice(0, 2) : [] };
+  state.deferPreviewUntil = reduced ? 0 : performance.now() + 180;
+  state.born = { id: job.id, name: job.name || "Citizenship_1.pdf", arriving: false, delay: foldWait };
+  await fadePaperOut(reduced);
   resetPaper();
-  revealToday(state.folds, new Date());
+  revealToday(state.folds, now);
   onJob(job);
   if (seen) chime();
-  const card = document.querySelector('[data-born="' + CSS.escape(job.id) + '"]');
-  if (card) card.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  if (state.born) state.born.painted = true;
-  stopName = playName(state.born, drawBorn, () => endBorn(job.id));
+  return new Promise((resolve) => {
+    stopBorn = playBorn(state.born, drawBorn, () => { endBorn(job.id); resolve(); });
+    const scrollTo = () => {
+      const card = document.querySelector('[data-born="' + CSS.escape(job.id) + '"]');
+      if (card) card.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    };
+    const after = foldWait + 40;
+    if (state.born?.arriving) window.setTimeout(scrollTo, after);
+    else scrollTo();
+  });
 }
 
 function drawBorn() {
-  if (!state.born || writeBorn(state.born)) return;
+  if (!state.born) return;
+  if (snapBornCard(state.born)) return;
   renderQueue();
 }
 

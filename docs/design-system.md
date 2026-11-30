@@ -13,3 +13,7 @@ Inter (variable, bundled at `src/printo/web/fonts/InterVariable.woff2`, served a
 ## Rules
 
 Color is information, not decoration. Ink carries checkboxes, sliders, focus rings, and primary actions. Red is only Stop/Delete/failed; blue is live/waiting; amber is printer attention; green is brief success.
+
+## Citizenship arrival
+
+No green glow or typing on the new row. The row opens in place (about 300 ms), Today’s folders open first when they were shut (about 250 ms), folder counts roll (about 150 ms), and citizenship files keep a small ID-card icon. Preview: the previous page fades out (about 150 ms), then the two chosen photos converge onto a blank sheet before the real render; lift shadows exist only during that move.

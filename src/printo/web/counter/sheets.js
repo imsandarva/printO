@@ -8,11 +8,23 @@ import { el } from "./dom.js";
 import { clampFit, sizeControl } from "./fit.js";
 import { landscapePairs } from "./landscape.js";
 import { loadPicture, pictureUrl, placePicture, releasePicture } from "./pictures.js";
+import { armPairArrive, cleanupPairArrive, hookPairArrive, tryPairArrive } from "./pair-arrive.js";
 import { createRotateDock, flickIcon, paintPairSlots, syncRotateDock } from "./rotate.js";
+
+hookPairArrive(() => {
+  if (!live?.open || !live.scroller || !live.stack) return;
+  drawVisible(live, live.scroller, live.stack);
+});
 
 const NEAR = 480;
 
 let live = null;
+
+export async function fadePaperOut(reduced) {
+  if (reduced || !motionOk() || !live?.stack?.firstElementChild) return;
+  const sheet = live.stack.firstElementChild;
+  await sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "ease", fill: "forwards" }).finished.catch(() => {});
+}
 
 export function closeSheets() {
   if (!live) return;
@@ -46,6 +58,7 @@ export function showSheets(slot, id, copy) {
     onLandscape: copy.onLandscape || null,
   };
   live = view;
+  if (Array.isArray(copy.citizenshipSources) && copy.citizenshipSources.length === 2) armPairArrive(view, copy.citizenshipSources);
   place(view, slot);
   if (view.ready < view.pageCount) follow(view);
 }
@@ -109,6 +122,7 @@ export function pulseRotateButton() {
 }
 
 function shutdown(view) {
+  cleanupPairArrive(view);
   view.open = false;
   view.gen += 1;
   view.follow += 1;
@@ -160,7 +174,11 @@ function place(view, slot) {
   view.shown = keyOf(pages);
   paintWait(view);
   syncSelection(view);
-  requestAnimationFrame(() => { if (view.open) drawVisible(view, scroller, stack); });
+  requestAnimationFrame(() => {
+    if (!view.open) return;
+    drawVisible(view, scroller, stack);
+    tryPairArrive(view);
+  });
 }
 
 function column(frame, dock, view) {
@@ -573,6 +591,7 @@ function showHalf(view, half, pageNum) {
 }
 
 function reveal(img, turn) {
+  if (live?.pairArrive?.hold) return;
   const fresh = !img.classList.contains("is-placed");
   placePicture(img, turn);
   if (fresh) requestAnimationFrame(() => { if (img.isConnected) img.classList.add("is-placed"); });

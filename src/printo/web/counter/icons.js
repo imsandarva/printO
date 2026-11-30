@@ -40,6 +40,17 @@ export function clearIcon() {
   return svg('<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>');
 }
 
+export function idCardIcon() {
+  return svg(
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<rect x="3.5" y="5.5" width="17" height="13" rx="2.2" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
+    '<circle cx="8.8" cy="10.2" r="2.1" fill="none" stroke="currentColor" stroke-width="1.35"/>' +
+    '<path d="M6.5 16.4c.9-1.9 2.2-2.9 4.2-2.9s3.3 1 4.2 2.9" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>' +
+    '<path d="M14.6 11h4.9M14.6 14.5h3.7" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" opacity="0.55"/>' +
+    '</svg>',
+  );
+}
+
 export function landscapeIcon() {
   /* Two portrait pages side-by-side inside a landscape rectangle */
   return svg(

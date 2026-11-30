@@ -86,7 +86,7 @@ A short note says how many were added, and it stays for about two seconds. A vid
 
 ## Citizenship
 
-Citizenship sits at the top right of the counter. It puts two single pages on one sheet: the first one chosen near the top, the second just under it. Done stays quiet until both are chosen. Cancel steps back. The new file is named Citizenship_1.pdf, then Citizenship_2.pdf, and it opens on its own so it can be printed like any other file.
+Citizenship sits at the top right of the counter. It puts two single pages on one sheet: the first one chosen near the top, the second just under it. Done stays quiet until both are chosen. Cancel steps back. The new file is named Citizenship_1.pdf, then Citizenship_2.pdf, and it opens on its own so it can be printed like any other file. When it lands, the sidebar row opens in place with its full name already visible, Today opens if it was shut, and the two chosen photos converge onto the blank page in the preview before the real render takes over. Citizenship files carry a small ID-card mark in the list. Reduced motion keeps the same outcome with no height or fly-in effects.
 
 ## Changing the counter
 
