@@ -36,7 +36,7 @@ To look at the counter while changing it, without starting the shop and without 
 
 That opens the same counter the shopkeeper would see, with the real files already in the shop. It does not turn on the hotspot. Like `start-shop`, it closes an earlier shop or counter from this checkout before opening a fresh counter in the terminal where you ran it. Saving the counter page on disk updates the open window. Type off when you are done. It listens on a port just above the shop's.
 
-The wifi name and password are saved in `data/wifi` the first time (`printO` / `printo123` until you change them). They are shown when the shop starts. Write them where customers can see them too. The address of the page is saved there as well, once the shop has started.
+The wifi name and password are saved in `data/wifi` the first time (`Sandipa Stationery Print Service` / `12345678` until you change them). WPA needs at least 8 characters for the password. They are shown when the shop starts. Write them where customers can see them too. The address of the page is saved there as well, once the shop has started.
 
 `.venv/bin/printo` still starts the server alone, without touching wifi.
 

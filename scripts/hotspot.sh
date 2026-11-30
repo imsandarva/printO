@@ -10,11 +10,11 @@ read_wifi() {
   local file="$ROOT/data/wifi" line key val
   mkdir -p "$ROOT/data"
   if [[ ! -f "$file" ]]; then
-    printf 'ssid=printO\npassword=printo123\n' > "$file"
+    printf 'ssid=Sandipa Stationery Print Service\npassword=12345678\n' > "$file"
     chmod 600 "$file"
   fi
-  SSID="printO"
-  PASS="printo123"
+  SSID="Sandipa Stationery Print Service"
+  PASS="12345678"
   while IFS= read -r line || [[ -n "$line" ]]; do
     key="${line%%=*}"
     val="${line#*=}"
@@ -24,7 +24,7 @@ read_wifi() {
     esac
   done < "$file"
   if [[ -z "$SSID" || ${#PASS} -lt 8 ]]; then
-    printf '%s\n' "The wifi name or password in data/wifi isn't usable. The password needs at least 8 characters."
+    printf '%s\n' "The wifi name or password in data/wifi isn't usable. WPA wifi needs a password of at least 8 characters."
     exit 1
   fi
 }
