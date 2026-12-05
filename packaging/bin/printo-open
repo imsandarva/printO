@@ -1,0 +1,9 @@
+#!/bin/sh
+# The menu item. The shop has to stay in a window, because that window is how it is closed.
+if command -v ptyxis >/dev/null 2>&1; then
+  exec ptyxis -T printO -- /usr/bin/printo-shop
+fi
+if command -v x-terminal-emulator >/dev/null 2>&1; then
+  exec x-terminal-emulator -e /usr/bin/printo-shop
+fi
+exec /usr/bin/printo-shop

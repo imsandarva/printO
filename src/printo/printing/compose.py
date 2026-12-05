@@ -29,14 +29,14 @@ from printo.storage.atomic import replace
 _SLOP = 2.0
 
 
-def compose(source: Path, dest: Path, indexes: list[int], copies: int, fit: int = 100, rotations: dict[int, int] | None = None, landscape: bool = False) -> int:
+def compose(source: Path, dest: Path, indexes: list[int], copies: int, fit: int = 100, rotations: dict[int, int] | None = None, landscape: bool = False, echo: set[int] | None = None) -> int:
     reader = PdfReader(str(source), strict=False)
     if reader.is_encrypted:
         reader.decrypt("")
     writer = PdfWriter()
     extra = rotations or {}
     if landscape:
-        count = _place_landscape(writer, reader, indexes, copies, fit / 100, extra)
+        count = _place_landscape(writer, reader, indexes, copies, fit / 100, extra, echo or set())
     # 100% on an upright page that is already A4 is copied through, so embedded fonts stay as they are.
     elif fit == 100 and all(extra.get(index, 0) % 360 == 0 and _is_a4(reader.pages[index]) for index in indexes):
         _copy(writer, reader, indexes, copies)
@@ -60,15 +60,17 @@ def _place(writer: PdfWriter, reader: PdfReader, indexes: list[int], copies: int
             center_on_a4(writer, ready[index], factor)
 
 
-def _place_landscape(writer: PdfWriter, reader: PdfReader, indexes: list[int], copies: int, factor: float, rotations: dict[int, int]) -> int:
+def _place_landscape(writer: PdfWriter, reader: PdfReader, indexes: list[int], copies: int, factor: float, rotations: dict[int, int], echo: set[int]) -> int:
     ready = {index: upright_page(reader.pages[index], writer, rotations.get(index, 0)) for index in indexes}
     grouped = pairs(indexes)
     for _ in range(copies):
         for left, right in grouped:
             sheet = writer.add_blank_page(width=LANDSCAPE_WIDTH, height=LANDSCAPE_HEIGHT)
             _stamp_half(sheet, ready[left], 0, factor)
-            if right is not None:
-                _stamp_half(sheet, ready[right], 1, factor)
+            # A missing mate stays blank unless this page was asked to fill that half, unchanged.
+            other = right if right is not None else left if left in echo else None
+            if other is not None:
+                _stamp_half(sheet, ready[other], 1, factor)
             _divider(sheet)
             clip_sheet(sheet)
     return len(grouped) * copies

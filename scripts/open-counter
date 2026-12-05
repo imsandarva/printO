@@ -7,9 +7,17 @@ ROOT="$(shop_root "$0")"
 PORT="$(shop_port "$ROOT")"
 URL="http://127.0.0.1:${PORT}/admin/"
 
+offline_page() {
+  local python="$ROOT/.venv/bin/python" page=""
+  [[ -x "$python" ]] || python=python3
+  page="$("$python" -c 'from pathlib import Path; import printo; print(Path(printo.__file__).resolve().parent / "web" / "offline.html")' 2>/dev/null || true)"
+  if [[ -n "$page" && -f "$page" ]]; then printf '%s\n' "$page"; return; fi
+  printf '%s\n' "$ROOT/src/printo/web/offline.html"
+}
+
 if shop_healthy "$PORT"; then
   open_window "$URL"
   exit 0
 fi
-open_window "$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$ROOT/src/printo/web/offline.html")"
+open_window "$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$(offline_page)")"
 exit 1

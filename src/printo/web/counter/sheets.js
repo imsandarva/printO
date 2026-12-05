@@ -6,7 +6,7 @@
 import { holdPages } from "./bar.js";
 import { el } from "./dom.js";
 import { clampFit, sizeControl } from "./fit.js";
-import { landscapePairs } from "./landscape.js";
+import { createHalfCopy, landscapePairs, playEcho, syncHalfCopy } from "./landscape.js";
 import { loadPicture, pictureUrl, placePicture, releasePicture } from "./pictures.js";
 import { armPairArrive, cleanupPairArrive, hookPairArrive, tryPairArrive } from "./pair-arrive.js";
 import { createRotateDock, flickIcon, paintPairSlots, syncRotateDock } from "./rotate.js";
@@ -56,6 +56,8 @@ export function showSheets(slot, id, copy) {
     onRotate: copy.onRotate || null,
     landscape: Boolean(copy.landscape),
     onLandscape: copy.onLandscape || null,
+    echoes: new Set(Array.isArray(copy.echoes) ? copy.echoes : []),
+    onEcho: copy.onEcho || null,
   };
   live = view;
   if (Array.isArray(copy.citizenshipSources) && copy.citizenshipSources.length === 2) armPairArrive(view, copy.citizenshipSources);
@@ -80,6 +82,19 @@ export function updateSheetsState(next) {
   if ("selectedPage" in next) live.selectedPage = next.selectedPage;
   if ("selectedSlot" in next) live.selectedSlot = next.selectedSlot;
   syncSelection(live);
+}
+
+/* The empty half takes the same page. The picture already saved is placed again, not fetched as a new file. */
+export function echoPage(pageNum, on) {
+  if (!live?.open || !live.stack) return;
+  const page = Number(pageNum);
+  if (!page || mateOf(live, page)) return;
+  if (on) live.echoes.add(page);
+  else live.echoes.delete(page);
+  const sheet = [...live.stack.children].find((node) => Number(node.dataset.page) === page);
+  if (!sheet) return;
+  placeSheet(live, sheet);
+  if (on) playEcho(sheet.querySelector(".half.right"));
 }
 
 /* The pictures already on screen are laid into the new shape. A missing half stays blank. */
@@ -229,8 +244,9 @@ function blank(view, number) {
   right.append(pictureNode());
   face.append(left, crease, right);
   const slots = el("div", { class: "pair-slots", attrs: { hidden: "hidden" } });
+  const copy = createHalfCopy(() => view.onEcho?.(number));
   media.append(face, slots);
-  sheet.append(media);
+  sheet.append(media, copy);
   sheet.addEventListener("click", (event) => onSheetClick(view, sheet, number, event));
   return sheet;
 }
@@ -571,14 +587,18 @@ function drawVisible(view, scroller, stack) {
 function placeSheet(view, sheet) {
   const pageNum = Number(sheet.dataset.page);
   const mate = mateOf(view, pageNum);
+  const copied = Boolean(view.landscape && !mate && view.echoes?.has(pageNum));
   const right = sheet.querySelector(".half.right");
   const crease = sheet.querySelector(".crease");
+  const showRight = Boolean(view.landscape && (mate || copied));
   sheet.classList.toggle("is-landscape", Boolean(view.landscape));
-  if (right) right.hidden = !(view.landscape && mate);
-  if (crease) crease.hidden = !(view.landscape && mate);
+  if (right) right.hidden = !showRight;
+  if (crease) crease.hidden = !showRight;
   showHalf(view, sheet.querySelector(".half.left"), pageNum);
-  if (view.landscape && mate) showHalf(view, right, mate);
+  if (showRight) showHalf(view, right, mate || pageNum);
   else if (right) releasePicture(right.querySelector("img"));
+  const offer = Boolean(view.landscape && view.canRotate && !mate);
+  syncHalfCopy(sheet.querySelector(".half-copy"), offer ? (copied ? "minus" : "plus") : "off");
   sheet.dataset.drawn = String(view.mark);
 }
 

@@ -1,7 +1,9 @@
 import sqlite3
+import sys
 
 import pytest
 
+from printo import config
 from printo.clock import SystemClock
 from printo.config import load_settings
 from printo.domain.status import PRINTING, READY
@@ -122,3 +124,40 @@ def test_env_overrides_toml(tmp_path, monkeypatch):
     settings = load_settings([])
     assert settings.port == 9001
     assert settings.printer == "MF3010"
+
+
+def test_a_checkout_ignores_the_installed_settings(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PRINTO_PORT", raising=False)
+    system = tmp_path / "system.toml"
+    system.write_text('port = 9000\nprinter = "MF3010"\n')
+    monkeypatch.setattr(config, "_SYSTEM_FILE", system)
+    monkeypatch.setattr(sys, "prefix", str(tmp_path / ".venv"))
+    assert load_settings([]).port == 8088
+
+
+def test_an_installed_copy_reads_the_shop_settings(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PRINTO_PORT", raising=False)
+    system = tmp_path / "system.toml"
+    system.write_text('port = 9000\nprinter = "MF3010"\n')
+    root = tmp_path / "printo"
+    (root / ".venv").mkdir(parents=True)
+    monkeypatch.setattr(config, "_SYSTEM_FILE", system)
+    monkeypatch.setattr(config, "_INSTALL_ROOT", root)
+    monkeypatch.setattr(sys, "prefix", str(root / ".venv"))
+    assert load_settings([]).port == 9000
+
+
+def test_a_local_settings_file_wins_on_an_installed_copy(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PRINTO_PORT", raising=False)
+    (tmp_path / "printo.toml").write_text('port = 9001\nprinter = "MF3010"\n')
+    system = tmp_path / "system.toml"
+    system.write_text('port = 9000\nprinter = "MF3010"\n')
+    root = tmp_path / "printo"
+    (root / ".venv").mkdir(parents=True)
+    monkeypatch.setattr(config, "_SYSTEM_FILE", system)
+    monkeypatch.setattr(config, "_INSTALL_ROOT", root)
+    monkeypatch.setattr(sys, "prefix", str(root / ".venv"))
+    assert load_settings([]).port == 9001

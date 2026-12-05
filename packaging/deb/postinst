@@ -1,0 +1,83 @@
+#!/bin/sh
+# Configure the shop after the files are in place. The program is installed from the
+# wheels in this package, so this step does not need the Python library site.
+set -eu
+
+valid_name() {
+  case "$1" in
+    ""|-*|*[!A-Za-z0-9_.-]*) return 1 ;;
+  esac
+  return 0
+}
+
+shop_account() {
+  saved=""
+  if [ -f /etc/printo/shop-user ]; then
+    saved=$(tr -d '[:space:]' < /etc/printo/shop-user)
+    if valid_name "$saved" && id "$saved" >/dev/null 2>&1; then
+      printf '%s\n' "$saved"
+      return
+    fi
+  fi
+  if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && valid_name "$SUDO_USER" && id "$SUDO_USER" >/dev/null 2>&1; then
+    printf '%s\n' "$SUDO_USER"
+    return
+  fi
+  getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }'
+}
+
+install_program() {
+  found=""
+  for wheel in /usr/lib/printo/wheels/printo-*.whl; do
+    [ -f "$wheel" ] || continue
+    found="$wheel"
+  done
+  if [ -z "$found" ]; then
+    echo "printO's program file is missing, so it was not installed." >&2
+    exit 1
+  fi
+  rm -rf /usr/lib/printo/.venv
+  python3 -m venv /usr/lib/printo/.venv
+  /usr/lib/printo/.venv/bin/pip install --disable-pip-version-check --no-cache-dir --no-index \
+    --find-links /usr/lib/printo/wheels "$found"
+}
+
+case "${1:-}" in
+  configure)
+    install_program
+    /usr/lib/printo/scripts/setup-shop
+    user=$(shop_account)
+    if ! valid_name "$user"; then
+      echo "printO couldn't tell who uses this computer, so it was not started." >&2
+      exit 1
+    fi
+    group=$(id -gn "$user")
+    if ! valid_name "$group"; then
+      echo "printO couldn't tell who uses this computer, so it was not started." >&2
+      exit 1
+    fi
+    if getent group lpadmin >/dev/null 2>&1 && ! id -nG "$user" | tr ' ' '\n' | grep -qx lpadmin; then
+      usermod -a -G lpadmin "$user"
+    fi
+    install -d -m 755 -o "$user" -g "$group" /var/lib/printo /etc/printo
+    printf '%s\n' "$user" > /etc/printo/shop-user
+    chmod 644 /etc/printo/shop-user
+    install -d -m 755 /etc/systemd/system/printo.service.d
+    cat > /etc/systemd/system/printo.service.d/account.conf << EOF
+[Service]
+User=$user
+Group=$group
+EOF
+    chmod 644 /etc/systemd/system/printo.service.d/account.conf
+    systemctl daemon-reload
+    systemctl enable printo.service >/dev/null
+    if ! systemctl restart printo.service; then
+      systemctl --no-pager --lines=40 status printo.service >&2 || true
+      echo "printO didn't start." >&2
+      exit 1
+    fi
+    echo "printO is installed. Open printO when you are ready for customers."
+    ;;
+esac
+
+exit 0

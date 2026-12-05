@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# NetworkManager runs this as root when a connection changes. Only the shop hotspot
+# is handled, and only our port-80 forward is added or removed.
+set -euo pipefail
+
+iface="${1:-}"
+action="${2:-}"
+[[ "${CONNECTION_ID:-}" == "printO" ]] || exit 0
+port="$(tr -d '[:space:]' < /usr/lib/printo/listen-port 2>/dev/null || true)"
+[[ -n "$port" ]] || port="8088"
+case "$action" in
+  up) /usr/lib/printo/printo-priv redirect-add "$iface" "$port" ;;
+  pre-down|down) /usr/lib/printo/printo-priv redirect-del "$iface" "$port" ;;
+esac

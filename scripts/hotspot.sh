@@ -1,8 +1,14 @@
 # The shop wifi. The Python process never touches this. Start-shop is the only caller.
-# It expects ROOT and PORT, and it fills IFACE, PREVIOUS, HOT, SSID, and PASS.
+# Anything that needs root goes through the helper installed by scripts/setup-shop, so
+# opening the shop does not ask for a password. The helper rewrites the hotspot every
+# time; a profile edited by hand on one computer is not relied on.
 
-_HOTSPOT_BAND="bg"
-_HOTSPOT_CHANNEL="6"
+export PATH="/usr/sbin:/sbin:${PATH:-/usr/bin}"
+
+# Keep these in step with printo.shopnet. tests/test_shop_setup.py locks them.
+_CUSTOMER_IP="10.42.0.1"
+_CUSTOMER_URL="http://10.42.0.1/"
+_PRIV="/usr/lib/printo/printo-priv"
 
 wifi_iface() {
   if [[ -n "${PRINTO_WIFI_IFACE:-}" ]]; then printf '%s\n' "$PRINTO_WIFI_IFACE"; return; fi
@@ -28,22 +34,20 @@ phy_info_has_ap() {
 
 wifi_supports_ap() {
   local iface="$1" raw phy
-  command -v iw >/dev/null || return 0
+  command -v iw >/dev/null || return 1
   raw="$(iw dev "$iface" info 2>/dev/null | awk '$1=="wiphy"{print $2; exit}')"
   phy="$(phy_name "$raw")" || return 1
   iw phy "$phy" info 2>/dev/null | phy_info_has_ap
 }
 
-apply_hotspot_profile() {
-  nmcli connection modify printO connection.interface-name "$IFACE" 802-11-wireless.mode ap \
-    802-11-wireless.ssid "$SSID" 802-11-wireless.band "$_HOTSPOT_BAND" 802-11-wireless.channel "$_HOTSPOT_CHANNEL" \
-    802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.psk "$PASS" ipv4.method shared \
-    ipv4.addresses 10.42.0.1/24 ipv6.method disabled connection.autoconnect no
+as_root() {
+  [[ -x "$_PRIV" ]] || return 1
+  sudo -n "$_PRIV" "$@"
 }
 
 read_wifi() {
-  local file="$ROOT/data/wifi" line key val
-  mkdir -p "$ROOT/data"
+  local file="${DATA:-$ROOT/data}/wifi" line key val
+  mkdir -p "${DATA:-$ROOT/data}"
   if [[ ! -f "$file" ]]; then
     printf 'ssid=Sandipa Stationery Print Service\npassword=12345678\n' > "$file"
     chmod 600 "$file"
@@ -58,14 +62,14 @@ read_wifi() {
       password) PASS="$val" ;;
     esac
   done < "$file"
-  if [[ -z "$SSID" || ${#PASS} -lt 8 ]]; then
-    printf '%s\n' "The wifi name or password in data/wifi isn't usable. WPA wifi needs a password of at least 8 characters."
+  if [[ -z "$SSID" || ${#SSID} -gt 32 || ${#PASS} -lt 8 || ${#PASS} -gt 63 ]]; then
+    printf '%s\n' "The wifi name or password saved for the shop isn't usable. The name can be up to 32 characters, and the password needs 8 to 63."
     exit 1
   fi
 }
 
 note_address() {
-  local address="$1" file="$ROOT/data/wifi" tmp
+  local address="$1" file="${DATA:-$ROOT/data}/wifi" tmp
   [[ -f "$file" ]] || return 0
   tmp="$(mktemp)"
   awk -F= -v addr="$address" 'BEGIN { OFS = "=" } $1 == "address" { next } NF { print } END { print "address=" addr }' "$file" > "$tmp"
@@ -88,55 +92,37 @@ for line in sys.stdin:
 ' "$IFACE")"
 }
 
-have_hotspot() {
-  nmcli -t -f NAME connection show | grep -Fxq 'printO'
+device_has_address() {
+  local iface="$1" want="$2" ip
+  while read -r ip; do
+    if [[ "$ip" == "$want" ]]; then return 0; fi
+  done < <(ip -4 -o addr show dev "$iface" 2>/dev/null | awk '{ split($4, a, "/"); print a[1] }')
+  return 1
 }
 
-shop_address() {
-  local ip="" tries=0
-  while [[ "$tries" -lt 10 ]]; do
-    ip="$(nmcli -g IP4.ADDRESS device show "$IFACE" 2>/dev/null | head -n 1 | cut -d/ -f1 || true)"
-    if [[ -n "$ip" ]]; then printf '%s\n' "$ip"; return; fi
+wait_for_address() {
+  local tries=0
+  while [[ "$tries" -lt 15 ]]; do
+    device_has_address "$IFACE" "$_CUSTOMER_IP" && return 0
     tries=$((tries + 1))
     sleep 0.3
   done
-  printf '%s\n' "10.42.0.1"
+  return 1
 }
 
-_LEGACY_DNS="/etc/NetworkManager/dnsmasq-shared.d/printo.conf"
-_CONNECTIVITY_DNS="/etc/NetworkManager/dnsmasq-shared.d/printo-connectivity.conf"
-_DNSMASQ_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/deploy/dnsmasq-connectivity.conf"
-
-# An older shop hijacked every website and opened a sign-in page. Remove leftovers from that era.
-remove_legacy_portal() {
-  if [[ -f "$_LEGACY_DNS" ]] && ! sudo -n rm -f "$_LEGACY_DNS" 2>/dev/null; then OLD_PORTAL=1; fi
-  sudo -n nft delete table ip printo >/dev/null 2>&1 || true
-}
-
-teardown_connectivity() {
-  remove_legacy_portal
-  sudo -n rm -f "$_CONNECTIVITY_DNS" >/dev/null 2>&1 || true
-  if [[ -n "${IFACE:-}" && -n "${PORT:-}" ]]; then
-    sudo -n iptables -t nat -D PREROUTING -i "$IFACE" -p tcp --dport 80 -j REDIRECT --to-ports "$PORT" >/dev/null 2>&1 || true
-  fi
-}
-
-install_connectivity_dns() {
-  CONNECTIVITY_WARN=0
-  remove_legacy_portal
-  [[ -f "$_DNSMASQ_SRC" ]] || { CONNECTIVITY_WARN=1; return; }
-  if ! sudo -n install -m 644 "$_DNSMASQ_SRC" "$_CONNECTIVITY_DNS" 2>/dev/null; then CONNECTIVITY_WARN=1; fi
-}
-
-redirect_probe_port() {
-  [[ -n "${IFACE:-}" && -n "${PORT:-}" && "$PORT" != "80" ]] || return 0
-  if ! sudo -n iptables -t nat -C PREROUTING -i "$IFACE" -p tcp --dport 80 -j REDIRECT --to-ports "$PORT" >/dev/null 2>&1; then
-    sudo -n iptables -t nat -A PREROUTING -i "$IFACE" -p tcp --dport 80 -j REDIRECT --to-ports "$PORT" >/dev/null 2>&1 || CONNECTIVITY_WARN=1
+require_shop_tools() {
+  command -v nmcli >/dev/null || { printf '%s\n' "This computer needs NetworkManager before it can run the shop wifi."; exit 1; }
+  command -v iw >/dev/null || { printf '%s\n' "This computer needs the iw command so the shop can tell whether the wifi can be a hotspot."; exit 1; }
+  command -v dnsmasq >/dev/null || { printf '%s\n' "This computer needs dnsmasq-base so phones can get an address on the shop wifi. Install dnsmasq-base, not the dnsmasq service."; exit 1; }
+  command -v iptables >/dev/null || { printf '%s\n' "This computer needs iptables so the customer page can stay at ${_CUSTOMER_URL}"; exit 1; }
+  if command -v systemctl >/dev/null && systemctl is-active --quiet dnsmasq; then
+    printf '%s\n' "A separate dnsmasq service is running, and it will fight the shop wifi. Turn that service off, then open the shop again."
+    exit 1
   fi
 }
 
 bring_hotspot() {
-  command -v nmcli >/dev/null || { printf '%s\n' "This computer can't share a wifi hotspot."; exit 1; }
+  require_shop_tools
   IFACE="$(wifi_iface)"
   [[ -n "$IFACE" ]] || { printf '%s\n' "This computer doesn't have a wifi device that can be a hotspot."; exit 1; }
   if ! wifi_supports_ap "$IFACE"; then
@@ -144,29 +130,42 @@ bring_hotspot() {
     printf '%s\n' "You may need a USB wifi adapter that supports access-point mode on Linux, or a small router wired to this laptop."
     exit 1
   fi
-  teardown_connectivity
-  install_connectivity_dns
-  nmcli radio wifi on >/dev/null
+  if ! as_root ensure-dns; then
+    printf '%s\n' "The shop wifi couldn't be prepared. Run the shop setup once, then try again."
+    exit 1
+  fi
+  nmcli radio wifi on >/dev/null 2>&1 || { printf '%s\n' "Wifi is switched off on this computer, so the shop can't share it."; exit 1; }
   remember_previous
-  if have_hotspot; then
-    apply_hotspot_profile
-  else
-    if ! nmcli device wifi hotspot ifname "$IFACE" con-name printO ssid "$SSID" password "$PASS" band "$_HOTSPOT_BAND" >/dev/null 2>&1; then
-      printf '%s\n' "This computer couldn't turn on the shop wifi. If this keeps happening, the wifi card may not support hotspot mode."
-      exit 1
-    fi
-    apply_hotspot_profile
+  if ! printf '%s\n%s\n' "$SSID" "$PASS" | as_root apply-profile "$IFACE"; then
+    printf '%s\n' "The shop wifi couldn't be saved. Run the shop setup once, then try again."
+    exit 1
+  fi
+  if ! as_root note-port "$PORT"; then
+    printf '%s\n' "The shop wifi couldn't be saved. Run the shop setup once, then try again."
+    exit 1
   fi
   if ! nmcli connection up printO >/dev/null 2>&1; then
     printf '%s\n' "The shop wifi didn't start. Check that nothing else is using the wifi, then try again."
     exit 1
   fi
-  redirect_probe_port
   HOT=1
+  # Some NetworkManager versions ignore a pinned address until the connection is started again.
+  if ! wait_for_address; then
+    printf '%s\n%s\n' "$SSID" "$PASS" | as_root apply-profile "$IFACE" || true
+    nmcli connection up printO >/dev/null 2>&1 || true
+    if ! wait_for_address; then
+      printf '%s\n' "The shop wifi did not come up at ${_CUSTOMER_IP}, so the customer page would not stay put. The shop didn't open."
+      exit 1
+    fi
+  fi
+  if ! as_root redirect-add "$IFACE" "$PORT"; then
+    printf '%s\n' "Phones would not be able to open ${_CUSTOMER_URL} from this wifi. The shop didn't open."
+    exit 1
+  fi
 }
 
 close_hotspot() {
-  teardown_connectivity
+  if [[ -n "${IFACE:-}" && -n "${PORT:-}" ]]; then as_root redirect-del "$IFACE" "$PORT" >/dev/null 2>&1 || true; fi
   nmcli connection down printO >/dev/null 2>&1 || true
   if [[ -n "${PREVIOUS:-}" ]]; then sleep 0.4; nmcli connection up "$PREVIOUS" >/dev/null 2>&1 || true; fi
 }

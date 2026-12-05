@@ -828,7 +828,8 @@ body:has(#toast):has(#snack) .printer {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  background: transparent;
+  /* Slightly darker than the desk so white sheets read clearly between pages. */
+  background: var(--sunken);
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -1066,8 +1067,8 @@ body:has(#toast):has(#snack) .printer {
   aspect-ratio: var(--sheet);
   box-sizing: border-box;
   background: #fff;
-  /* A hairline. Just enough for the sheet to sit apart from the desk. */
-  border: 1px solid rgb(29 29 31 / 0.12);
+  border: 1px solid var(--paper-edge, rgb(29 29 31 / 0.17));
+  box-shadow: var(--paper-elev, 0 1px 2px rgb(0 0 0 / 0.07), 0 8px 22px rgb(0 0 0 / 0.11), 0 20px 40px rgb(0 0 0 / 0.06));
   overflow: hidden;
 }
 
@@ -1131,6 +1132,75 @@ body:has(#toast):has(#snack) .printer {
 }
 
 .crease[hidden] { display: none; }
+
+/* A round mark on the empty half. Plus copies the page across; minus clears it. The circle stays on top of the sheet. */
+.half-copy {
+  position: absolute;
+  left: 75%;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.97);
+  color: var(--ink);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.95) inset,
+    0 0 0 1px rgb(29 29 31 / 0.1),
+    0 12px 32px rgb(0 0 0 / 0.14),
+    0 2px 6px rgb(0 0 0 / 0.06);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  animation: half-copy-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.half-copy[hidden] { display: none; }
+
+.half-copy svg {
+  width: 30px;
+  height: 30px;
+  animation: glyph-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.half-copy.is-copied {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.95) inset,
+    0 0 0 1px rgb(29 29 31 / 0.12),
+    0 14px 36px rgb(0 0 0 / 0.2),
+    0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.half-copy:hover:not(.is-leaving) {
+  transform: translate(-50%, -50%) scale(1.045);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.98) inset,
+    0 0 0 1px rgb(29 29 31 / 0.14),
+    0 16px 36px rgb(0 0 0 / 0.16),
+    0 3px 8px rgb(0 0 0 / 0.07);
+}
+
+.half-copy:active:not(.is-leaving) {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+.half-copy:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--ink),
+    0 12px 32px rgb(0 0 0 / 0.14);
+}
+
+.half-copy.is-leaving {
+  pointer-events: none;
+  animation: half-copy-out 0.18s ease forwards;
+}
 
 .half img {
   position: absolute;
@@ -1277,6 +1347,8 @@ body:has(#toast):has(#snack) .printer {
 
 .preview {
   --sheet: 0.7070707071;
+  --paper-edge: rgb(29 29 31 / 0.17);
+  --paper-elev: 0 1px 2px rgb(0 0 0 / 0.07), 0 8px 22px rgb(0 0 0 / 0.11), 0 20px 40px rgb(0 0 0 / 0.06);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2166,6 +2238,21 @@ body:has(#toast) .snack {
   }
 }
 
+@keyframes glyph-in {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes half-copy-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.86); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes half-copy-out {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+}
+
 @keyframes select-in {
   from {
     opacity: 0;
@@ -2240,7 +2327,9 @@ body:has(#toast) .snack {
   .preview-wait,
   .processing-card,
   .rotate-scope,
-  .sheet.is-selected::after {
+  .sheet.is-selected::after,
+  .half-copy,
+  .half-copy svg {
     animation: none;
   }
 }

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Stop the shop before its files change. Removing it also drops the shop wifi profile.
+set -eu
+
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl stop printo.service >/dev/null 2>&1 || true
+fi
+
+if [ "${1:-}" = remove ]; then
+  command -v systemctl >/dev/null 2>&1 && systemctl disable printo.service >/dev/null 2>&1 || true
+  if command -v nmcli >/dev/null 2>&1; then
+    nmcli connection down printO >/dev/null 2>&1 || true
+    nmcli connection delete printO >/dev/null 2>&1 || true
+  fi
+fi
+
+exit 0

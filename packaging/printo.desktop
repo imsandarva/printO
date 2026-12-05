@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=printO
+Comment=Open the print shop
+Exec=/usr/bin/printo-open
+Icon=printo
+Terminal=false
+Categories=Office;
+Keywords=print;shop;
+StartupNotify=false

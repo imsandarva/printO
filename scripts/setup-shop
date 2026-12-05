@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# One-time preparation of this computer. Safe to run again. It does not restart
+# NetworkManager and it does not change any connection except by installing files
+# the shop reads later. A later .deb install should call this same script as root.
+
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+ROOT="$(shop_root "$0")"
+if [[ "$(id -u)" -ne 0 ]]; then exec sudo -- "$ROOT/scripts/setup-shop"; fi
+
+src_dns="$ROOT/deploy/dnsmasq-connectivity.conf"
+src_priv="$ROOT/deploy/printo-priv"
+src_dispatch="$ROOT/deploy/printo-dispatcher"
+[[ -f "$src_dns" && -f "$src_priv" && -f "$src_dispatch" ]] || {
+  printf '%s\n' "The shop setup files are missing, so this computer was left unchanged."
+  exit 1
+}
+
+install -d -m 755 /usr/lib/printo /etc/NetworkManager/dnsmasq-shared.d /etc/NetworkManager/dispatcher.d
+install -m 755 "$src_priv" /usr/lib/printo/printo-priv
+install -m 644 "$src_dns" /usr/lib/printo/dnsmasq-connectivity.conf
+printf '%s\n' "$(shop_port "$ROOT")" > /usr/lib/printo/listen-port
+chmod 644 /usr/lib/printo/listen-port
+/usr/lib/printo/printo-priv ensure-dns
+install -m 755 "$src_dispatch" /etc/NetworkManager/dispatcher.d/90-printo
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+ctl="$(command -v systemctl || true)"
+case "$ctl" in
+  /*) ;;
+  *) ctl="" ;;
+esac
+case "$ctl" in
+  *[!A-Za-z0-9_./-]*) ctl="" ;;
+esac
+{
+  printf '%s\n' "# printO prepares the shop wifi without a password prompt. The command accepts only fixed actions."
+  printf '%s\n' "ALL ALL=(root) NOPASSWD: /usr/lib/printo/printo-priv"
+  # Opening the shop stops the boot service, then runs in that window. Nothing else may be stopped this way.
+  if [[ -n "$ctl" ]]; then
+    printf '%s\n' "ALL ALL=(root) NOPASSWD: $ctl stop printo.service, $ctl start printo.service"
+  fi
+} > "$tmp"
+visudo -cf "$tmp" >/dev/null
+install -m 440 "$tmp" /etc/sudoers.d/printo
+printf '%s\n' "This computer is ready. Customers will use http://10.42.0.1/"

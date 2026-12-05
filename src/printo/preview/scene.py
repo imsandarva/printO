@@ -11,7 +11,7 @@ from printo.config import default_settings
 from printo.domain.fit import parse_fit
 from printo.domain.job import Job
 from printo.domain.kinds import IMAGE, OFFICE, PDF
-from printo.domain.pages import selection
+from printo.domain.pages import parse_echo, selection
 from printo.domain.rotate import parse_angle, parse_rotations
 from printo.domain.status import CONVERTING, DONE, FAILED, PRINTING, READY, RECEIVED, STAGE_CONVERT, STAGE_PRINT, STOPPED, can_print, can_retry
 from printo.errors import UserError
@@ -138,7 +138,7 @@ class Scene:
         outcome["preview"] = self.preview_status(job_id)
         return outcome
 
-    def print_job(self, job_id: str, pages: str, copies: int, fit: int = 100, rotations: dict | None = None, landscape: bool = False) -> dict:
+    def print_job(self, job_id: str, pages: str, copies: int, fit: int = 100, rotations: dict | None = None, landscape: bool = False, echo: list | None = None) -> dict:
         parse_fit(fit)
         with self._lock:
             job = self._get(job_id)
@@ -149,6 +149,8 @@ class Scene:
             if not can_print(job):
                 raise UserError(not_ready(), 409)
             parse_rotations(rotations, job.page_count or 0)
+            if landscape:
+                parse_echo(echo, job.page_count or 0)
             selection(pages or "all", job.page_count or 0, copies, self._copies, self._sheets, landscape=bool(landscape))
             spec = (pages or "all").strip() or "all"
             updated = _with(job, status=PRINTING, failure_stage=None, pages_spec=spec, copies=copies, message=printing())

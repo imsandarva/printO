@@ -8,6 +8,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 _PRINTER = re.compile(r"^[A-Za-z0-9_.-]+$")
+# A packaged shop reads this file. A checkout never does, so tests stay on the defaults.
+_INSTALL_ROOT = Path("/usr/lib/printo")
+_SYSTEM_FILE = Path("/etc/printo/printo.toml")
 _ENV = {
     "host": "PRINTO_HOST",
     "port": "PRINTO_PORT",
@@ -84,7 +87,7 @@ def default_settings(data_dir: Path | None = None) -> Settings:
 def load_settings(argv: list[str] | None = None) -> Settings:
     args = list(sys.argv[1:] if argv is None else argv)
     check_only = _check_flag(args)
-    loaded = _overlay(default_settings(), _toml_values(Path("printo.toml")), os.environ)
+    loaded = _overlay(default_settings(), _toml_values(_settings_file()), os.environ)
     sane = _require_sane(loaded)
     return replace(sane, check_only=check_only)
 
@@ -94,7 +97,18 @@ def _check_flag(args: list[str]) -> bool:
         return False
     if args == ["--check"]:
         return True
-    raise SystemExit("Start printO with no options. Use --check to see whether the printer is ready.")
+    raise SystemExit("Start printO with no options. Use --check for the printer, or doctor to check this computer.")
+
+
+def _settings_file() -> Path:
+    local = Path("printo.toml")
+    if local.is_file() or not _installed_prefix() or not _SYSTEM_FILE.is_file():
+        return local
+    return _SYSTEM_FILE
+
+
+def _installed_prefix() -> bool:
+    return Path(sys.prefix).resolve().is_relative_to(_INSTALL_ROOT)
 
 
 def _toml_values(path: Path) -> dict:
@@ -104,9 +118,9 @@ def _toml_values(path: Path) -> dict:
         with path.open("rb") as handle:
             loaded = tomllib.load(handle)
     except (OSError, tomllib.TOMLDecodeError):
-        raise SystemExit("The settings file printo.toml couldn't be read.") from None
+        raise SystemExit(f"The settings file {path.name} couldn't be read.") from None
     if not isinstance(loaded, dict):
-        raise SystemExit("The settings file printo.toml couldn't be read.")
+        raise SystemExit(f"The settings file {path.name} couldn't be read.")
     return loaded
 
 

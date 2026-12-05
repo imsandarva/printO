@@ -2,7 +2,7 @@
 
 from printo.domain.layout import sheet_count
 from printo.errors import UserError
-from printo.messages import bad_copies, bad_pages, too_many_sheets
+from printo.messages import bad_copies, bad_pages, too_many_sheets, validation
 
 
 def selection(spec: str, page_count: int, copies: int, max_copies: int, max_sheets: int, landscape: bool = False) -> list[int]:
@@ -13,6 +13,20 @@ def selection(spec: str, page_count: int, copies: int, max_copies: int, max_shee
     if units * copies > max_sheets:
         raise UserError(too_many_sheets())
     return indexes
+
+
+def parse_echo(value: object, page_count: int) -> set[int]:
+    """1-based pages whose empty landscape half should show that same page again."""
+    if value is None:
+        return set()
+    if not isinstance(value, list) or len(value) > max(page_count, 0):
+        raise UserError(validation())
+    found: set[int] = set()
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, int) or item < 1 or item > page_count:
+            raise UserError(validation())
+        found.add(item - 1)
+    return found
 
 
 def parse_pages(spec: str, page_count: int) -> list[int]:

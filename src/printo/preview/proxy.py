@@ -65,12 +65,14 @@ class ProxyDesk:
     def discard_run(self, job_id: str) -> dict:
         return _json(self, "POST", f"jobs/{job_id}/discard", {})["job"]
 
-    def print_job(self, job_id: str, pages: str, copies: int, fit: int = 100, rotations: dict | None = None, landscape: bool = False) -> dict:
+    def print_job(self, job_id: str, pages: str, copies: int, fit: int = 100, rotations: dict | None = None, landscape: bool = False, echo: list | None = None) -> dict:
         payload: dict = {"pages": pages, "copies": copies, "fit": fit}
         if rotations:
             payload["rotations"] = rotations
         if landscape:
             payload["landscape"] = True
+        if echo:
+            payload["echo"] = list(echo)
         return _json(self, "POST", f"jobs/{job_id}/print", payload)["job"]
 
     def citizenship(self, ids: list[str]) -> dict:

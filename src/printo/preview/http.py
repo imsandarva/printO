@@ -172,9 +172,10 @@ def send_print(handler: Handler, job_id: str) -> None:
     body = read_json(handler)
     pages, copies = body.get("pages", "all"), body.get("copies", 1)
     landscape = body.get("landscape", False)
-    if not isinstance(landscape, bool):
+    echo = body.get("echo")
+    if not isinstance(landscape, bool) or (echo is not None and not isinstance(echo, list)):
         raise UserError(validation())
-    send_json(handler, {"ok": True, "job": handler.server.desk.print_job(job_id, pages, copies, body.get("fit", 100), body.get("rotations"), landscape)})
+    send_json(handler, {"ok": True, "job": handler.server.desk.print_job(job_id, pages, copies, body.get("fit", 100), body.get("rotations"), landscape, echo)})
 
 
 def send_citizenship(handler: Handler) -> None:

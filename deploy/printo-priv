@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# Root-only actions for the shop wifi. Opening the shop calls this through sudo, so it
+# accepts nothing open-ended: no paths from the caller, no shell, and no firewall flush.
+# scripts/setup-shop installs it. A later package install should call that same script.
+set -euo pipefail
+
+# Keep these in step with printo.shopnet. tests/test_shop_setup.py locks them.
+_CIDR="10.42.0.1/24"
+_CONN="printO"
+_BAND="bg"
+_CHANNEL="6"
+_PROTO="rsn"
+_PAIRWISE="ccmp"
+_GROUP="ccmp"
+_PMF="disable"
+_DNS_DIR="/etc/NetworkManager/dnsmasq-shared.d"
+_DNS_NAME="printo-connectivity.conf"
+_DNS_SRC="/usr/lib/printo/dnsmasq-connectivity.conf"
+_LEGACY="${_DNS_DIR}/printo.conf"
+_COMMENT="printo"
+_PORT_FILE="/usr/lib/printo/listen-port"
+
+valid_iface() { [[ "${1:-}" =~ ^[A-Za-z][A-Za-z0-9_.:-]{0,14}$ ]]; }
+valid_port() { [[ "${1:-}" =~ ^[0-9]+$ ]] && ((10#$1 >= 1 && 10#$1 <= 65535)); }
+
+ensure_dns() {
+  [[ -f "$_DNS_SRC" ]] || exit 1
+  install -d -m 755 "$_DNS_DIR"
+  install -m 644 "$_DNS_SRC" "${_DNS_DIR}/${_DNS_NAME}"
+  rm -f "$_LEGACY"
+  # An older shop hijacked every website. Drop only that leftover table.
+  nft delete table ip printo >/dev/null 2>&1 || true
+}
+
+note_port() {
+  valid_port "${1:-}" || exit 2
+  [[ -d /usr/lib/printo ]] || exit 1
+  printf '%s\n' "$1" > "$_PORT_FILE"
+}
+
+have_profile() { nmcli -t -f NAME connection show | grep -Fxq "$_CONN"; }
+
+add_profile() {
+  nmcli connection add type wifi ifname "$1" con-name "$_CONN" ssid "$2" \
+    802-11-wireless.mode ap connection.autoconnect no >/dev/null
+}
+
+# One modify writes the whole hotspot. WPA2 with AES only, and protected frames off:
+# a blank cipher list also offers old WPA, which Samsung phones refuse and an iPhone
+# calls weak, and turning protection on adds a login method this wifi card drops.
+# Power save is separate: older NetworkManager rejects that property, and a rejection
+# must not throw away the rest of the profile. Left on, a laptop wifi chip goes to sleep.
+write_profile() {
+  local iface="$1" ssid="$2" pass="$3"
+  nmcli connection modify "$_CONN" \
+    connection.interface-name "$iface" connection.autoconnect no \
+    802-11-wireless.mode ap 802-11-wireless.ssid "$ssid" 802-11-wireless.band "$_BAND" \
+    802-11-wireless.channel "$_CHANNEL" 802-11-wireless.hidden no \
+    802-11-wireless-security.key-mgmt wpa-psk 802-11-wireless-security.psk "$pass" \
+    802-11-wireless-security.proto "$_PROTO" 802-11-wireless-security.pairwise "$_PAIRWISE" \
+    802-11-wireless-security.group "$_GROUP" 802-11-wireless-security.pmf "$_PMF" \
+    ipv4.method shared ipv4.addresses "$_CIDR" ipv6.method disabled || return 1
+  # Best effort. A NetworkManager that does not know this property must not undo the profile above.
+  nmcli connection modify "$_CONN" 802-11-wireless.powersave 2 >/dev/null 2>&1 || true
+}
+
+apply_profile() {
+  local iface="$1" ssid pass
+  valid_iface "$iface" || exit 2
+  IFS= read -r ssid || exit 2
+  IFS= read -r pass || exit 2
+  [[ -n "$ssid" && ${#ssid} -le 32 && ${#pass} -ge 8 && ${#pass} -le 63 ]] || exit 2
+  case "${ssid}${pass}" in *[[:cntrl:]]*) exit 2 ;; esac
+  if ! have_profile; then add_profile "$iface" "$ssid"; fi
+  if ! write_profile "$iface" "$ssid" "$pass"; then
+    nmcli connection delete "$_CONN" >/dev/null 2>&1 || true
+    add_profile "$iface" "$ssid"
+    write_profile "$iface" "$ssid" "$pass"
+  fi
+}
+
+# Delete by the stored rule, so a match does not depend on flag order. Only rules
+# that carry our comment, on this interface, for port 80. Nothing else is touched.
+clear_our_rules() {
+  local iface="$1" line
+  command -v iptables >/dev/null || return 0
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    # shellcheck disable=SC2086
+    iptables -t nat -D $line || true
+  done < <(iptables -t nat -S PREROUTING | awk -v iface="$iface" -v mark="$_COMMENT" '
+    index($0, "-i " iface " ") && index($0, "--dport 80") && index($0, "comment " mark) {
+      sub(/^-A /, "")
+      print
+    }
+  ')
+}
+
+# One shape for the only firewall rule we own. -A adds it, -C asks if it is already there.
+rule_words() {
+  RULE_WORDS=(-t nat "$1" PREROUTING -i "$2" -p tcp --dport 80 -m comment --comment "$_COMMENT" -j REDIRECT --to-ports "$3")
+}
+
+redirect_args() {
+  rule_words -A "$1" "$2"
+  printf '%s\n' "${RULE_WORDS[@]}"
+}
+
+redirect_del() {
+  local iface="$1" port="$2"
+  valid_iface "$iface" || exit 2
+  valid_port "$port" || exit 2
+  clear_our_rules "$iface"
+  # The previous shop added this redirect with no comment. Remove that one too.
+  iptables -t nat -D PREROUTING -i "$iface" -p tcp --dport 80 -j REDIRECT --to-ports "$port" >/dev/null 2>&1 || true
+}
+
+redirect_add() {
+  local iface="$1" port="$2"
+  valid_iface "$iface" || exit 2
+  valid_port "$port" || exit 2
+  command -v iptables >/dev/null || exit 1
+  redirect_del "$iface" "$port"
+  [[ "$port" == "80" ]] && return 0
+  rule_words -A "$iface" "$port"
+  iptables "${RULE_WORDS[@]}"
+}
+
+redirect_present() {
+  local iface="$1" port="$2"
+  valid_iface "$iface" || exit 2
+  valid_port "$port" || exit 2
+  [[ "$port" == "80" ]] && return 0
+  rule_words -C "$iface" "$port"
+  iptables "${RULE_WORDS[@]}"
+}
+
+main() {
+  mkdir -p /run/lock
+  exec 9>/run/lock/printo-priv.lock
+  flock -w 15 9
+  case "${1:-}" in
+    ready) ;;
+    ensure-dns) ensure_dns ;;
+    note-port) note_port "${2:-}" ;;
+    apply-profile) apply_profile "${2:-}" ;;
+    redirect-add) redirect_add "${2:-}" "${3:-}" ;;
+    redirect-del) redirect_del "${2:-}" "${3:-}" ;;
+    redirect-present) redirect_present "${2:-}" "${3:-}" ;;
+    *) exit 2 ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi

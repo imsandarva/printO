@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Build a shop package for Ubuntu 26 on amd64. The result is one .deb: the program,
+# its Python libraries, and the shop files. The shop computer does not get this folder.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PIP="$ROOT/.venv/bin/pip"
+DIST="$ROOT/dist"
+STAGE=""
+
+die() { printf '%s\n' "$1" >&2; exit 1; }
+
+cleanup() { [[ -n "$STAGE" ]] && rm -rf "$STAGE"; }
+trap cleanup EXIT
+
+need() { [[ -x "$1" ]] || die "printO needs $1 before it can build the package."; }
+
+copy_payload() {
+  local root="$1" wheels="$2"
+  install -d -m 755 \
+    "$root/usr/bin" \
+    "$root/usr/lib/printo/scripts" \
+    "$root/usr/lib/printo/deploy" \
+    "$root/usr/lib/printo/wheels" \
+    "$root/usr/lib/systemd/system" \
+    "$root/usr/share/applications" \
+    "$root/usr/share/icons/hicolor/scalable/apps" \
+    "$root/etc/printo" \
+    "$root/etc/NetworkManager/dispatcher.d" \
+    "$root/etc/NetworkManager/dnsmasq-shared.d" \
+    "$root/DEBIAN"
+  install -m 755 "$ROOT/scripts/start-shop" "$ROOT/scripts/open-counter" "$ROOT/scripts/setup-shop" "$root/usr/lib/printo/scripts/"
+  install -m 644 "$ROOT/scripts/common.sh" "$ROOT/scripts/hotspot.sh" "$root/usr/lib/printo/scripts/"
+  install -m 755 "$ROOT/deploy/printo-priv" "$ROOT/deploy/printo-dispatcher" "$root/usr/lib/printo/deploy/"
+  install -m 644 "$ROOT/deploy/dnsmasq-connectivity.conf" "$ROOT/deploy/printo.service" "$root/usr/lib/printo/deploy/"
+  install -m 755 "$ROOT/packaging/bin/printo" "$ROOT/packaging/bin/printo-shop" "$ROOT/packaging/bin/printo-counter" "$ROOT/packaging/bin/printo-open" "$root/usr/bin/"
+  install -m 644 "$ROOT/deploy/printo.service" "$root/usr/lib/systemd/system/printo.service"
+  install -m 644 "$ROOT/packaging/printo.desktop" "$root/usr/share/applications/printo.desktop"
+  install -m 644 "$ROOT/src/printo/web/mark.svg" "$root/usr/share/icons/hicolor/scalable/apps/printo.svg"
+  install -m 644 "$ROOT/packaging/printo.toml" "$root/etc/printo/printo.toml"
+  install -m 755 "$ROOT/deploy/printo-dispatcher" "$root/etc/NetworkManager/dispatcher.d/90-printo"
+  install -m 644 "$ROOT/deploy/dnsmasq-connectivity.conf" "$root/etc/NetworkManager/dnsmasq-shared.d/printo-connectivity.conf"
+  cp -a "$wheels/." "$root/usr/lib/printo/wheels/"
+  install -m 755 "$ROOT/packaging/deb/postinst" "$ROOT/packaging/deb/prerm" "$ROOT/packaging/deb/postrm" "$root/DEBIAN/"
+}
+
+write_control() {
+  local root="$1" version="$2" size
+  size="$(( $(du -sk "$root/usr" | awk '{ print $1 }') + $(du -sk "$root/etc" | awk '{ print $1 }') ))"
+  cat > "$root/DEBIAN/control" << EOF
+Package: printo
+Version: ${version}-1
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: Sandipa Stationery <shop@localhost>
+Installed-Size: ${size}
+Depends: python3 (>= 3.11), python3-venv, network-manager, dnsmasq-base, iptables, iw, iproute2, sudo, cups, cups-client, libheif1, libreoffice-writer, wl-clipboard, python3-gi, gir1.2-gtk-3.0
+Description: Print shop for phones on the shop wifi
+ printO keeps the files customers send and prints the pages chosen at the
+ counter. This package is the shop program. It does not include a printer driver.
+EOF
+  cat > "$root/DEBIAN/conffiles" << 'EOF'
+/etc/printo/printo.toml
+/etc/NetworkManager/dispatcher.d/90-printo
+/etc/NetworkManager/dnsmasq-shared.d/printo-connectivity.conf
+EOF
+}
+
+fetch_libraries() {
+  local wheels="$1"
+  # The lock file is the set this program was tested with. Wheels are chosen for Python 3.14.
+  "$ROOT/.venv/bin/python" "$ROOT/packaging/wheels.py" "$wheels"
+  "$PIP" wheel --no-deps --wheel-dir "$wheels" "$ROOT"
+  compgen -G "$wheels/printo-*.whl" >/dev/null || die "printO's own package was not built."
+  compgen -G "$wheels/pymupdf-*.whl" >/dev/null || die "The page library was not packed."
+  compgen -G "$wheels/[Pp]illow-*.whl" >/dev/null || die "The photo library was not packed."
+  compgen -G "$wheels/pillow_heif-*.whl" >/dev/null || die "The iPhone photo library was not packed."
+  unzip -l "$(compgen -G "$wheels/printo-*.whl" | head -n 1)" | grep -q 'web/fonts/InterVariable.woff2' || die "The shop pages are missing their font."
+}
+
+main() {
+  local version wheels out
+  need "$PIP"
+  need /usr/bin/dpkg-deb
+  version="$("$ROOT/.venv/bin/python" -c 'import tomllib; from pathlib import Path; print(tomllib.load(Path(r"'"$ROOT"'/pyproject.toml").open("rb"))["project"]["version"])')"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "The version in pyproject.toml isn't usable for a package."
+  STAGE="$(mktemp -d)"
+  wheels="$STAGE/wheels"
+  mkdir -p "$wheels" "$DIST"
+  fetch_libraries "$wheels"
+  copy_payload "$STAGE/root" "$wheels"
+  write_control "$STAGE/root" "$version"
+  out="$DIST/printo_${version}-1_amd64.deb"
+  dpkg-deb --root-owner-group -Zxz --build "$STAGE/root" "$out" >/dev/null
+  printf '%s\n' "$out"
+}
+
+main "$@"

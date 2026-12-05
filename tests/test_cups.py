@@ -51,6 +51,13 @@ def test_printer_lines():
     assert parse_printer("", 'lpstat: Invalid destination name in list "NoSuch".', 1)[0] == "missing"
 
 
+def test_a_missing_queue_is_named():
+    cups = Cups("FrontDesk", runner=lambda _args, _timeout: CommandResult(1, "", 'lpstat: Invalid destination name in list "FrontDesk".'))
+    status = cups.status()
+    assert status.state == "missing"
+    assert status.summary == "The printer named FrontDesk isn't set up on this computer."
+
+
 def test_waiting_rules():
     assert interpret("completed", 0, 100, 15) == "done"
     assert interpret("aborted", 1, 100, 15) == "failed"

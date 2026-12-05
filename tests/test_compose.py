@@ -105,6 +105,29 @@ def test_two_pages_share_one_landscape_sheet(tmp_path):
     assert f"{RULE_GRAY:.4f} G".encode() in page.get_contents().get_data()
 
 
+def test_echo_copies_the_lonely_page_onto_the_empty_half(tmp_path):
+    source = tmp_path / "document.pdf"
+    source.write_bytes(_labeled((200, 220, 240)))
+    dest = tmp_path / "to-print.pdf"
+    assert compose(source, dest, [0, 1, 2], 1, 100, landscape=True, echo={2}) == 2
+    pages = PdfReader(str(dest)).pages
+    assert _mark_all(pages[0].get_contents().get_data()) == ["0", "1"]
+    second = pages[1].get_contents().get_data()
+    assert _mark_all(second) == ["2", "2"]
+    placed = _uniform(second)
+    assert placed[0][0] == pytest.approx(placed[1][0])
+    assert _center(placed[0], 240, 800) == pytest.approx((HALF_WIDTH / 2, LANDSCAPE_HEIGHT / 2))
+    assert _center(placed[1], 240, 800) == pytest.approx((HALF_WIDTH * 1.5, LANDSCAPE_HEIGHT / 2))
+
+
+def test_echo_leaves_a_real_neighbour_alone(tmp_path):
+    source = tmp_path / "document.pdf"
+    source.write_bytes(_labeled((200, 220)))
+    dest = tmp_path / "to-print.pdf"
+    assert compose(source, dest, [0, 1], 1, 100, landscape=True, echo={0}) == 1
+    assert _mark_all(PdfReader(str(dest)).pages[0].get_contents().get_data()) == ["0", "1"]
+
+
 def test_odd_last_page_leaves_a_blank_half(tmp_path):
     source = tmp_path / "document.pdf"
     source.write_bytes(_labeled((200, 220, 240)))

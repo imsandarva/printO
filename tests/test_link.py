@@ -11,14 +11,12 @@ from printo.link import customer_url, show
 _CELL = re.compile(r"\033\[38;2;(\d+);(\d+);(\d+)m\033\[48;2;(\d+);(\d+);(\d+)m▀")
 
 
-def test_the_address_is_the_customer_page():
-    assert customer_url("10.42.0.1", 8088) == "http://10.42.0.1:8088/"
-    assert customer_url("10.42.0.1", 80) == "http://10.42.0.1/"
-    assert customer_url("fe80::1", 8088) == "http://[fe80::1]:8088/"
+def test_the_address_never_carries_a_port():
+    assert customer_url() == "http://10.42.0.1/"
 
 
 def test_the_code_is_the_page_with_a_white_margin():
-    url = customer_url("10.42.0.1", 8088)
+    url = customer_url()
     buf = io.StringIO()
     assert show(url, buf, force=True) is True
     drawn = _read(buf.getvalue())
@@ -30,7 +28,7 @@ def test_the_code_is_the_page_with_a_white_margin():
 
 def test_a_log_does_not_get_the_picture():
     buf = io.StringIO()
-    assert show("http://10.42.0.1:8088/", buf) is False
+    assert show("http://10.42.0.1/", buf) is False
     assert buf.getvalue() == ""
 
 
@@ -38,7 +36,7 @@ def test_a_narrow_window_skips_the_picture(monkeypatch):
     monkeypatch.setattr("printo.link.shutil.get_terminal_size", lambda fallback=(0, 0): os.terminal_size((10, 24)))
     buf = io.StringIO()
     buf.isatty = lambda: True  # type: ignore[method-assign]
-    assert show("http://10.42.0.1:8088/", buf) is False
+    assert show("http://10.42.0.1/", buf) is False
     assert buf.getvalue() == ""
 
 

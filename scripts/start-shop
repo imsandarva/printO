@@ -11,6 +11,7 @@ PREVIEW_PORT="$(shop_preview_port "$PORT")"
 cd "$ROOT"
 PYTHON="$ROOT/.venv/bin/python"
 PY="$ROOT/.venv/bin/printo"
+DATA="$(shop_data_dir "$ROOT" "$PYTHON")"
 
 IFACE=""
 PREVIOUS=""
@@ -20,8 +21,6 @@ STOPPED=0
 GUIDE=""
 SSID=""
 PASS=""
-OLD_PORTAL=0
-CONNECTIVITY_WARN=0
 
 finish() {
   # A command substitution is a subshell, and it must not turn the wifi off while the shop is up.
@@ -48,11 +47,23 @@ open_when_ready() {
 }
 
 page_url() {
-  local ip="$1" port="$2" url=""
-  url="$("$PYTHON" -c 'import sys; from printo.link import customer_url; sys.stdout.write(customer_url(sys.argv[1], int(sys.argv[2])))' "$ip" "$port" 2>/dev/null || true)"
+  local url=""
+  url="$("$PYTHON" -c 'import sys; from printo.link import customer_url; sys.stdout.write(customer_url())' 2>/dev/null || true)"
   if [[ -n "$url" ]]; then printf '%s\n' "$url"; return; fi
-  if [[ "$port" == "80" ]]; then printf '%s\n' "http://${ip}/"; return; fi
-  printf '%s\n' "http://${ip}:${port}/"
+  printf '%s\n' "http://10.42.0.1/"
+}
+
+ensure_machine() {
+  if [[ -x /usr/lib/printo/printo-priv ]] && sudo -n /usr/lib/printo/printo-priv ready >/dev/null 2>&1; then return 0; fi
+  printf '%s\n' "This computer needs a one-time setup so the customer page can stay at http://10.42.0.1/. It may ask for your password once."
+  if ! "$ROOT/scripts/setup-shop"; then
+    printf '%s\n' "The shop setup didn't finish, so the shop didn't open."
+    exit 1
+  fi
+}
+
+printer_line() {
+  "$PYTHON" -c 'from printo.config import load_settings; from printo.printing.cups import Cups; print(Cups(load_settings([]).printer).status().summary)' 2>/dev/null || true
 }
 
 show_page() {
@@ -76,22 +87,21 @@ if shop_port_open "$PORT"; then
   printf '%s\n' "Something else is using the shop address. Close that program, then start the shop again."
   exit 1
 fi
+ensure_machine
+line="$(printer_line)"
+[[ -n "$line" ]] && printf '%s\n' "$line"
+if ! command -v "${PRINTO_SOFFICE:-soffice}" >/dev/null && [[ ! -x "${PRINTO_SOFFICE:-soffice}" ]]; then
+  printf '%s\n' "Word documents need LibreOffice on this computer. Photos and PDFs will still print."
+fi
 
 printf '%s\n' "This computer will leave its current wifi and become the shop hotspot."
 printf '%s\n' "Leave this window open while the shop is open. Type off to close it."
 STARTED=1
 bring_hotspot
-IP="$(shop_address)"
-URL="$(page_url "$IP" "$PORT")"
+URL="$(page_url)"
 note_address "$URL"
 printf '%s\n' "Wifi: ${SSID}"
 printf '%s\n' "Password: ${PASS}"
-if [[ "$OLD_PORTAL" == 1 ]]; then
-  printf '%s\n' "A phone may still ask to sign in after joining the wifi. Dismiss that, then use the address below."
-fi
-if [[ "$CONNECTIVITY_WARN" == 1 ]]; then
-  printf '%s\n' "This computer could not finish the wifi setup that helps phones stay connected. If a phone says there is no internet, ask the customer to stay on this wifi anyway."
-fi
 show_page "$URL"
 
 open_when_ready &

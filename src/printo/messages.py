@@ -178,7 +178,9 @@ def printer_off_action() -> str:
     return "The printer is turned off or unplugged. Turn it on, then try again."
 
 
-def printer_missing() -> str:
+def printer_missing(name: str = "") -> str:
+    if name:
+        return f"The printer named {name} isn't set up on this computer."
     return "The printer isn't set up on this computer."
 
 

@@ -1,8 +1,6 @@
-# Shop laptop: the server starts at boot, before anyone logs in.
-# Edit User, WorkingDirectory, ExecStart, and the data path, then:
-#   sudo cp deploy/printo.service /etc/systemd/system/printo.service
-#   sudo systemctl enable --now printo.service
-# The hotspot is a saved NetworkManager connection, not this service.
+# The server starts at boot. It does not start the shop wifi and it does not open the counter.
+# The package writes the account into printo.service.d/account.conf: the person who uses this computer.
+# Settings live in /etc/printo/printo.toml. Opening the shop is still scripts/start-shop.
 
 [Unit]
 Description=printO print shop
@@ -11,13 +9,10 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=shop
-Group=shop
-WorkingDirectory=/opt/printo
+WorkingDirectory=/var/lib/printo
+StateDirectory=printo
 Environment=PYTHONUNBUFFERED=1
-Environment=PRINTO_DATA_DIR=/var/lib/printo
-Environment=PRINTO_PRINTER=MF3010
-ExecStart=/opt/printo/.venv/bin/printo
+ExecStart=/usr/lib/printo/.venv/bin/printo
 Restart=on-failure
 RestartSec=2
 TimeoutStopSec=20

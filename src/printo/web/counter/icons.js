@@ -51,6 +51,22 @@ export function idCardIcon() {
   );
 }
 
+export function plusIcon() {
+  return svg(
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 5.25v13.5M5.25 12h13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>' +
+    '</svg>',
+  );
+}
+
+export function minusIcon() {
+  return svg(
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M5.25 12h13.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>' +
+    '</svg>',
+  );
+}
+
 export function landscapeIcon() {
   /* Two portrait pages side-by-side inside a landscape rectangle */
   return svg(

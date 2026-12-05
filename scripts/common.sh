@@ -4,12 +4,23 @@ shop_root() {
   cd "$(dirname "$1")/.." && pwd
 }
 
-shop_port() {
-  local root="$1" port="${PRINTO_PORT:-}"
-  if [[ -n "$port" ]]; then printf '%s\n' "$port"; return; fi
-  if [[ -f "$root/printo.toml" ]]; then
-    port="$(awk -F= '$1 ~ /^[[:space:]]*port[[:space:]]*$/ { gsub(/[^0-9]/, "", $2); print $2; exit }' "$root/printo.toml")"
+shop_data_dir() {
+  local root="$1" python="$2" dir=""
+  if [[ -x "$python" ]]; then
+    dir="$("$python" -c 'from printo.config import load_settings; print(load_settings([]).data_dir)' 2>/dev/null || true)"
   fi
+  if [[ -n "$dir" ]]; then printf '%s\n' "$dir"; return; fi
+  printf '%s\n' "$root/data"
+}
+
+shop_port() {
+  local root="$1" port="${PRINTO_PORT:-}" file
+  if [[ -n "$port" ]]; then printf '%s\n' "$port"; return; fi
+  for file in "$root/printo.toml" /etc/printo/printo.toml; do
+    [[ -f "$file" ]] || continue
+    port="$(awk -F= '$1 ~ /^[[:space:]]*port[[:space:]]*$/ { gsub(/[^0-9]/, "", $2); print $2; exit }' "$file")"
+    [[ -n "$port" ]] && break
+  done
   printf '%s\n' "${port:-8088}"
 }
 

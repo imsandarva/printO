@@ -6,10 +6,11 @@ import { revealToday, todayFoldIds, todayNeedsReveal } from "./dates.js";
 import { el } from "./dom.js";
 import { clampFit } from "./fit.js";
 import { trashIcon } from "./icons.js";
+import { lonelyLefts } from "./landscape.js";
 import { clampPage, pageNumbers, paintPages, readPages, writePages } from "./pages.js";
 import { watchPaste } from "./paste.js";
 import { paintQueue, setOpen, snapBornCard } from "./queue.js";
-import { adoptPreview, closeSheets, fadePaperOut, focusSheets, pulseRotateButton, rotateSheetsInPlace, setLandscapeMode, showSheets, updateSheetsState } from "./sheets.js";
+import { adoptPreview, closeSheets, echoPage, fadePaperOut, focusSheets, pulseRotateButton, rotateSheetsInPlace, setLandscapeMode, showSheets, updateSheetsState } from "./sheets.js";
 import { paintAsk, paintBin } from "./trash.js";
 
 const DEFAULT_COPY_LIMIT = 100;
@@ -240,7 +241,7 @@ function freshDraft(job, count) {
   const draft = {
     choice: read.choice, from: read.from, to: read.to, count, copies: initialCopies(job), fit: 100,
     rotations: {}, imageAngle: 0, pair: null, selectedPage: null, selectedSlot: null,
-    rotating: false, pendingRotate: null, dirty: false, focus: "", landscape: false,
+    rotating: false, pendingRotate: null, dirty: false, focus: "", landscape: false, echoes: [],
   };
   draft.pages = writePages(draft);
   return draft;
@@ -430,6 +431,8 @@ function previewCopy(job, preview) {
     onRotate: () => handleRotate(job),
     landscape: Boolean(draft.landscape),
     onLandscape: () => handleLandscape(job),
+    echoes: draft.echoes,
+    onEcho: (pageNum) => handleEcho(job, pageNum),
   };
 }
 
@@ -502,6 +505,19 @@ function handleRotate(job) {
     return;
   }
   rotatePdfDraft(target, draft);
+}
+
+function handleEcho(job, pageNum) {
+  const target = job || current();
+  if (!canRotateJob(target)) return;
+  const draft = draftOf(target);
+  const page = Number(pageNum);
+  if (!draft.landscape || !page || !lonelyLefts(previewPages(target)).has(page)) return;
+  if (!Array.isArray(draft.echoes)) draft.echoes = [];
+  const on = !draft.echoes.includes(page);
+  draft.echoes = on ? draft.echoes.concat(page) : draft.echoes.filter((item) => item !== page);
+  draft.dirty = true;
+  echoPage(page, on);
 }
 
 function handleLandscape(job) {
@@ -764,6 +780,8 @@ async function printCurrent() {
   const pages = job.page_count > 1 ? writePages(draft) : "all";
   const payload = { pages, copies: draft.copies, fit: clampFit(draft.fit) };
   if (draft.landscape) payload.landscape = true;
+  const echoed = draft.landscape ? echoedPages(job, draft) : [];
+  if (echoed.length) payload.echo = echoed;
   if (draft.rotations && Object.keys(draft.rotations).length) payload.rotations = draft.rotations;
   state.working = "print";
   state.note = "";
@@ -778,6 +796,12 @@ async function printCurrent() {
     state.working = "";
     render();
   }
+}
+
+function echoedPages(job, draft) {
+  if (!Array.isArray(draft.echoes) || !draft.echoes.length) return [];
+  const lonely = lonelyLefts(previewPages(job));
+  return draft.echoes.filter((page) => lonely.has(page));
 }
 
 function canStop(job) {

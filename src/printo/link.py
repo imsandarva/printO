@@ -9,6 +9,8 @@ from typing import TextIO
 
 import segno
 
+from printo.shopnet import CUSTOMER_URL
+
 _QUIET = 4
 _RESET = "\033[0m"
 _FG_DARK = "\033[38;2;0;0;0m"
@@ -18,12 +20,9 @@ _BG_LIGHT = "\033[48;2;255;255;255m"
 _BLOCK = "▀"
 
 
-def customer_url(ip: str, port: int) -> str:
-    host = f"[{ip}]" if ":" in ip and not ip.startswith("[") else ip
-    number = int(port)
-    if number == 80:
-        return f"http://{host}/"
-    return f"http://{host}:{number}/"
+def customer_url() -> str:
+    # Port 80 on the hotspot is forwarded to the program, so this address never changes.
+    return CUSTOMER_URL
 
 
 def show(url: str, out: TextIO | None = None, *, force: bool = False) -> bool:

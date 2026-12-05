@@ -64,7 +64,7 @@ def refuse_reason(status: PrinterStatus) -> str | None:
     if status.state == "off":
         return printer_off_action()
     if status.state == "missing":
-        return printer_missing()
+        return printer_missing(status.name)
     return printer_down()
 
 
@@ -135,6 +135,8 @@ class Cups:
             log.exception("could not ask the printer how it is")
             return PrinterStatus(self.printer, "down", printer_down())
         state, summary = parse_printer(result.out, result.err, result.code)
+        if state == "missing":
+            summary = printer_missing(self.printer)
         return PrinterStatus(self.printer, state, summary)
 
     def submit(self, pdf: Path, title: str) -> str:

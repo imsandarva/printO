@@ -1,0 +1,19 @@
+#!/bin/sh
+# Take the program off the computer. Customer files stay until the package is purged.
+set -eu
+
+case "${1:-}" in
+  remove|purge)
+    rm -rf /usr/lib/printo/.venv
+    rm -f /usr/lib/printo/listen-port /usr/lib/printo/printo-priv /usr/lib/printo/dnsmasq-connectivity.conf
+    rm -f /etc/sudoers.d/printo
+    rm -f /etc/NetworkManager/dnsmasq-shared.d/printo.conf
+    ;;
+esac
+
+if [ "${1:-}" = purge ]; then
+  rm -rf /var/lib/printo /etc/printo /etc/systemd/system/printo.service.d
+fi
+
+command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload >/dev/null 2>&1 || true
+exit 0
